@@ -181,7 +181,7 @@
   #store-filter { min-height:42px; max-width:210px; padding:0 34px 0 14px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:var(--ink); font-size:12px; }
   #btn-plan-stores { min-height:46px; padding:0 18px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font-size:13px; font-weight:600; }
   #btn-plan-stores:hover { background:#30302d; color:#fff; }
-  .flow-stepper { grid-column:1 / -1; display:flex; align-items:flex-start; width:100%; padding:2px 6px 0; }
+  .flow-stepper { grid-column:1 / -1; display:flex; align-items:flex-start; width:100%; margin-top:8px; padding:18px 6px 0; }
   #flow-stepper { scroll-margin-top:108px; }
   .flow-node { flex:1 1 0; min-width:0; text-align:center; }
   .flow-button { display:flex; width:100%; flex-direction:column; align-items:center; gap:7px; padding:0 4px; color:#807872; background:none; border:0; cursor:pointer; }
@@ -195,21 +195,32 @@
   .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
   .flow-hint { width:min(250px,100%); min-height:42px; margin:10px auto 0; padding:8px 11px; border:1px solid #e8e2dc; border-radius:14px; background:rgba(255,255,255,.72); color:#69635f; font-size:11px; line-height:1.25; }
   .flow-node.is-current .flow-hint { display:none; }
-  .flow-connector { position:relative; flex:0 0 clamp(30px,7vw,86px); height:38px; margin:0 2px; }
+  .flow-connector { --travel-start:-28px; --travel-end:28px; --travel-rise-start:-18px; --travel-rise-end:18px; position:relative; flex:0 0 clamp(40px,5vw,64px); height:38px; margin:0 2px; }
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
-  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:var(--leaf); transform:scaleX(0); transform-origin:left center; transition:transform .42s var(--ease-out-quart); }
-  .flow-connector.is-complete .flow-progress { transform:scaleX(1); }
-  .flow-traveler { position:absolute; left:50%; top:5px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
+  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path .4s var(--ease-out-quart); }
+  .flow-connector-plane.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 1.35s linear; }
+  .flow-connector-bike.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 1.75s linear; }
+  .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
+  .flow-traveler { position:absolute; left:50%; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
+  .flow-connector-bike .flow-traveler { top:-4px; }
   .flow-traveler svg { display:block; width:100%; height:100%; overflow:visible; }
+  .flow-connector-bike .flow-traveler svg { transform:scaleX(-1); }
   .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
-  .flow-connector-plane.is-preview .flow-traveler { animation:plane-pass .8s var(--ease-in-out-quart) both; }
-  .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll .9s var(--ease-in-out-quart) both; }
-  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-pass .68s var(--ease-in-out-quart) both; }
-  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll .78s var(--ease-in-out-quart) both; }
+  .flow-connector-plane.is-preview .flow-traveler { animation:plane-flight 1.5s cubic-bezier(.45,.05,.55,.95) both; }
+  .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll 1.9s cubic-bezier(.4,.05,.25,1) both; }
+  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight 1.35s cubic-bezier(.45,.05,.55,.95) both; }
+  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll 1.75s cubic-bezier(.4,.05,.25,1) both; }
   .flow-wheel { transform-box:fill-box; transform-origin:center; }
-  .flow-connector-bike.is-preview .flow-wheel, .flow-connector-bike.is-traveling .flow-wheel { animation:wheel-spin .78s linear both; }
-  @keyframes plane-pass { from { transform:translate(-28px,5px) rotate(-8deg) } to { transform:translate(28px,-3px) rotate(4deg) } }
-  @keyframes bike-roll { from { transform:translateX(-27px) } to { transform:translateX(27px) } }
+  .flow-connector-bike.is-preview .flow-wheel { animation:wheel-spin 1.9s linear both; }
+  .flow-connector-bike.is-traveling .flow-wheel { animation:wheel-spin 1.75s linear both; }
+  @keyframes plane-flight {
+    0% { transform:translate(var(--travel-start),-1px) rotate(-2deg); }
+    18% { transform:translate(var(--travel-rise-start),-10px) rotate(-9deg); }
+    50% { transform:translate(0,-19px) rotate(0); }
+    82% { transform:translate(var(--travel-rise-end),-10px) rotate(9deg); }
+    100% { transform:translate(var(--travel-end),-1px) rotate(2deg); }
+  }
+  @keyframes bike-roll { from { transform:translateX(var(--travel-start)); } to { transform:translateX(var(--travel-end)); } }
   @keyframes wheel-spin { to { rotate:360deg } }
   #btn-scan, #btn-apply-all, #swaps button:not(.bg-slate-700) { background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important; }
   #btn-scan:hover, #btn-apply-all:hover, #swaps button:not(.bg-slate-700):hover { background:#30302d !important; color:#fff !important; }
@@ -261,12 +272,13 @@
     .brand-caption, .header-status { display:none; }
     .site-header nav { grid-row:2; grid-column:1 / -1; justify-content:flex-start; border-top:1px solid #eee9e4; padding-top:5px; }
     .site-header nav button { min-height:38px; padding:0 13px; }
-    .flow-stepper { padding:0; }
+    .flow-stepper { margin-top:6px; padding:12px 0 0; }
     .flow-marker { width:34px; height:34px; }
     .flow-title { font-size:11px; white-space:normal; }
-    .flow-connector { flex-basis:clamp(20px,5vw,36px); height:34px; margin:0; }
+    .flow-connector { --travel-start:-12px; --travel-end:12px; --travel-rise-start:-8px; --travel-rise-end:8px; flex-basis:clamp(26px,7vw,34px); height:34px; margin:0; }
     .flow-rail, .flow-progress { top:16px; }
-    .flow-traveler { top:3px; width:18px; height:18px; }
+    .flow-traveler { top:-3px; width:18px; height:18px; }
+    .flow-connector-bike .flow-traveler { top:-4px; }
     .flow-hint { min-height:50px; padding:7px 5px; font-size:10px; }
     #search-shell.is-open { width:min(250px, calc(100vw - 210px)); }
     main { padding-top:24px !important; }
@@ -314,7 +326,7 @@
     </div>
     <div class="flow-connector flow-connector-plane" id="flow-connector-impact" aria-hidden="true">
       <span class="flow-rail"></span><span class="flow-progress"></span>
-      <span class="flow-traveler"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M29.2 3.2a1.8 1.8 0 0 0-2-.35L3.1 13.2a1.8 1.8 0 0 0 .22 3.37l9.1 2.8 2.8 9.1a1.8 1.8 0 0 0 3.37.22L29.55 5.2a1.8 1.8 0 0 0-.35-2ZM17.1 24.7l-2.02-6.56 7.7-7.7-1.42-1.41-7.7 7.7-6.56-2.02 16.9-7.14-6.9 17.13Z"/></svg></span>
+      <span class="flow-traveler"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="currentColor" d="M47 16 24 12.5 16 2.7c-.5-.6-1.2-.9-2-.7l-.7.2 4.5 10.7H9.5L5 8.4c-.3-.4-.8-.7-1.3-.7h-.8l2.2 7.1L3 22h.8c.5 0 1-.2 1.3-.7l4.5-4.5h8.3l-4.5 10.7.7.2c.8.2 1.5-.1 2-.7l8-9.8L47 16Z"/></svg></span>
     </div>
     <div class="flow-node" data-flow-node="impact">
       <button class="flow-button" type="button" data-flow-step="impact" aria-describedby="flow-hint-impact" aria-disabled="true">
@@ -559,7 +571,7 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
     for (let index = currentIndex; index < targetIndex; index++) {
       const connector = connectors[index];
       connector.classList.add('is-traveling');
-      await new Promise(resolve => setTimeout(resolve, index === 0 ? 680 : 780));
+      await new Promise(resolve => setTimeout(resolve, index === 0 ? 1350 : 1750));
       if (runId !== flowTransitionId) return false;
       connector.classList.remove('is-traveling');
       connector.classList.add('is-complete');
