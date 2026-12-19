@@ -23,6 +23,32 @@ SWAPPABLE = {"c", "d", "e"}
 SIM_THRESHOLD = 0.25
 SAME_CATEGORY_BONUS = 0.10  # small ranking boost, keeps swaps culinarily sensible
 
+# Coarse food groups used for tiered swap candidate selection. Keys are the real
+# main_category values present in the Spanish OFF dataset; items whose main_category
+# is not listed here fall straight to the global tier. A swap should prefer a target
+# in the SAME main_category, then the same coarse group, then anywhere - so a ham/meat
+# never swaps to a dessert when an a/b meat, fish, or plant-protein target exists.
+COARSE_CATEGORY = {
+    "meats": "animal-protein",
+    "hams": "animal-protein",
+    "sausages": "animal-protein",
+    "poultry": "animal-protein",
+    "fishes": "animal-protein",
+    "dairies": "dairy",
+    "cheeses": "dairy",
+    "yogurts": "dairy",
+    "plant-based-foods": "plant-based",
+    "plant-based-milk-alternatives": "plant-based",
+    "legumes": "plant-based",
+    "snacks": "snacks-sweets",
+    "biscuits": "snacks-sweets",
+    "chocolates": "snacks-sweets",
+    "rices": "staples",
+    "pastas": "staples",
+    "breads": "staples",
+    "breakfast-cereals": "staples",
+}
+
 
 def _swap_text(df: pd.DataFrame) -> pd.Series:
     # categories x2 + name x3 + truncated ingredients: weights culinary identity over long ingredient lists
@@ -101,20 +127,44 @@ class BasketShift:
         if src["effective_grade"] not in SWAPPABLE:
             return None
         # Only swap to products with a REAL a/b grade (no chaining predictions).
-        cand = np.where(self.df["ecoscore_grade"].isin(GOOD_GRADES).values)[0]
+        good = self.df["ecoscore_grade"].isin(GOOD_GRADES).values
+        cand = np.where(good)[0]
         cand = cand[cand != idx]
         if len(cand) == 0:
             return None
+
+        cand_cat = self.df["main_category"].values[cand]
+        src_cat = src["main_category"]
+        src_coarse = COARSE_CATEGORY.get(src_cat)
+
+        # Tiered candidate masks, most specific first. We only consider a broader
+        # tier when the narrower one has no real a/b match clearing SIM_THRESHOLD,
+        # so swaps stay culinarily coherent without lowering the honesty bar.
+        same_cat_mask = (cand_cat == src_cat)
+        tiers = [("same_category", same_cat_mask)]
+        if src_coarse is not None:
+            coarse_vec = np.array([COARSE_CATEGORY.get(c) for c in cand_cat])
+            tiers.append(("same_coarse", coarse_vec == src_coarse))
+        tiers.append(("global", np.ones(len(cand), dtype=bool)))
+
         sims = cosine_similarity(self.matrix[idx], self.matrix[cand]).ravel()
-        same_cat = (self.df["main_category"].values[cand] == src["main_category"])
-        score = sims + SAME_CATEGORY_BONUS * same_cat
-        best = int(score.argmax())
-        if sims[best] < SIM_THRESHOLD:
-            return None
-        target = self._row_dict(int(cand[best]))
-        before = CO2_PROXY[src["effective_grade"]]
-        return {"from": self._row_dict(idx), "to": target, "similarity": round(float(sims[best]), 3),
-                "co2_saved": round(before - target["co2e_kg"], 2)}
+        for _tier, mask in tiers:
+            if not mask.any():
+                continue
+            tier_sims = np.where(mask, sims, -1.0)
+            # SAME_CATEGORY_BONUS still nudges ranking within a broader tier so an
+            # exact-category target wins ties over a merely coarse-group one.
+            score = tier_sims + SAME_CATEGORY_BONUS * same_cat_mask
+            score = np.where(mask, score, -np.inf)
+            best = int(score.argmax())
+            if sims[best] >= SIM_THRESHOLD:
+                target = self._row_dict(int(cand[best]))
+                before = CO2_PROXY[src["effective_grade"]]
+                return {"from": self._row_dict(idx), "to": target,
+                        "similarity": round(float(sims[best]), 3),
+                        "co2_saved": round(before - target["co2e_kg"], 2)}
+        # Even the global tier has no match above threshold - stay honest, no swap.
+        return None
 
     # ---------- Pareto basket optimizer ----------
     def analyze_basket(self, codes: list[str], top_k: int = 3) -> dict:
