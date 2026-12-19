@@ -70,6 +70,7 @@ Search can be filtered to Mercadona, Caprabo, Lidl, Aldi, DIA, Suma, Soldi, Alca
 ## UI / UX features
 The single-file frontend (`app/static/index.html`) is a warm-paper, vanilla-JS app:
 
+- **Three-step journey:** Basket → Impact & swaps → Shopping split, with concise inactive-step hints and a playful plane/bicycle progress animation.
 - **Scan a sample receipt**, see each item graded, with honest **AI-PREDICTED** badges on inferred Eco-Scores.
 - **Per-item CO2 visual** so the biggest contributors to the basket footprint are obvious at a glance.
 - **Apply / undo swaps** with a toast confirmation and an animated running total.

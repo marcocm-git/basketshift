@@ -26,7 +26,7 @@ Never present the supermarket results as actual store data or verified Spanish s
 - `app/recommender.py` — missing-score inference, taxonomy-compatible candidate generation, global sparse TF-IDF index, ranking and Pareto basket summary.
 - `app/retailers.py` — deterministic simulated offers, retailer delivery metadata and the at-most-three-store allocation search.
 - `app/features.py` — shared feature preparation for model training and inference.
-- `app/static/index.html` — single-file responsive UI; retailer filter, availability labels, and shopping-plan cards are explicitly marked simulated.
+- `app/static/index.html` — single-file responsive UI; an animated Basket → Impact & swaps → Shopping split stepper; retailer filter, availability labels, and shopping-plan cards are explicitly marked simulated.
 - `scripts/fetch_data.py` — fetch/clean the Spain product sample. `--use-cache` rebuilds from `data/raw/off_spain_raw.json`.
 - `scripts/fetch_world_candidates.py` — stream the official worldwide bulk export and keep categorized products with a real A/B Environmental/Eco-Score. `--filter-existing` cleans tags on an already downloaded extract.
 - `scripts/train_and_eval.py` — baseline comparison, model retraining, JSON metrics and confusion-matrix generation.

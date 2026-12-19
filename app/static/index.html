@@ -108,6 +108,8 @@
       animation: none;
       transition: none;
     }
+    .flow-marker, .flow-progress, .flow-traveler, .flow-wheel { animation:none !important; transition:none !important; }
+    .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
     /* .tactile keeps its color/border fades; only the press-scale transform is dropped. */
     .tactile:active { transform: none; }
   }
@@ -179,6 +181,36 @@
   #store-filter { min-height:42px; max-width:210px; padding:0 34px 0 14px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:var(--ink); font-size:12px; }
   #btn-plan-stores { min-height:46px; padding:0 18px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font-size:13px; font-weight:600; }
   #btn-plan-stores:hover { background:#30302d; color:#fff; }
+  .flow-stepper { grid-column:1 / -1; display:flex; align-items:flex-start; width:100%; padding:2px 6px 0; }
+  #flow-stepper { scroll-margin-top:108px; }
+  .flow-node { flex:1 1 0; min-width:0; text-align:center; }
+  .flow-button { display:flex; width:100%; flex-direction:column; align-items:center; gap:7px; padding:0 4px; color:#807872; background:none; border:0; cursor:pointer; }
+  .flow-marker { width:38px; height:38px; display:grid; place-items:center; border:1px solid #d6cec7; border-radius:50%; background:#fff; color:#69635f; font:600 12px/1 "Sofia Sans",sans-serif; transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s var(--ease-out-quart); }
+  .flow-title { font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap; }
+  .flow-node.is-current .flow-button, .flow-node.is-complete .flow-button { color:var(--ink); }
+  .flow-node.is-current .flow-marker { color:#fff; background:var(--ink); border-color:var(--ink); transform:scale(1.05); }
+  .flow-node.is-complete .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
+  .flow-button:hover .flow-marker { transform:translateY(-2px); }
+  .flow-button[aria-disabled="true"] { cursor:not-allowed; }
+  .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
+  .flow-hint { width:min(250px,100%); min-height:42px; margin:10px auto 0; padding:8px 11px; border:1px solid #e8e2dc; border-radius:14px; background:rgba(255,255,255,.72); color:#69635f; font-size:11px; line-height:1.25; }
+  .flow-node.is-current .flow-hint { display:none; }
+  .flow-connector { position:relative; flex:0 0 clamp(30px,7vw,86px); height:38px; margin:0 2px; }
+  .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
+  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:var(--leaf); transform:scaleX(0); transform-origin:left center; transition:transform .42s var(--ease-out-quart); }
+  .flow-connector.is-complete .flow-progress { transform:scaleX(1); }
+  .flow-traveler { position:absolute; left:50%; top:5px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
+  .flow-traveler svg { display:block; width:100%; height:100%; overflow:visible; }
+  .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
+  .flow-connector-plane.is-preview .flow-traveler { animation:plane-pass .8s var(--ease-in-out-quart) both; }
+  .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll .9s var(--ease-in-out-quart) both; }
+  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-pass .68s var(--ease-in-out-quart) both; }
+  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll .78s var(--ease-in-out-quart) both; }
+  .flow-wheel { transform-box:fill-box; transform-origin:center; }
+  .flow-connector-bike.is-preview .flow-wheel, .flow-connector-bike.is-traveling .flow-wheel { animation:wheel-spin .78s linear both; }
+  @keyframes plane-pass { from { transform:translate(-28px,5px) rotate(-8deg) } to { transform:translate(28px,-3px) rotate(4deg) } }
+  @keyframes bike-roll { from { transform:translateX(-27px) } to { transform:translateX(27px) } }
+  @keyframes wheel-spin { to { rotate:360deg } }
   #btn-scan, #btn-apply-all, #swaps button:not(.bg-slate-700) { background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important; }
   #btn-scan:hover, #btn-apply-all:hover, #swaps button:not(.bg-slate-700):hover { background:#30302d !important; color:#fff !important; }
   #btn-scan:disabled, #btn-apply-all:disabled { opacity:.55; }
@@ -215,6 +247,7 @@
   #btn-scan, #btn-analyze { border-radius:20px !important; min-height:50px; }
   .sr-item:hover, .sr-item.active { background:#f1eee9 !important; }
   #dashboard { scroll-margin-top:108px; }
+  #shopping-split { scroll-margin-top:108px; }
   #dashboard > div { border-radius:32px !important; }
   #contrib-list .co2bar-fill { background:linear-gradient(90deg,#39734b,#f37338) !important; }
   #pareto-note { color:#69635f !important; }
@@ -228,6 +261,13 @@
     .brand-caption, .header-status { display:none; }
     .site-header nav { grid-row:2; grid-column:1 / -1; justify-content:flex-start; border-top:1px solid #eee9e4; padding-top:5px; }
     .site-header nav button { min-height:38px; padding:0 13px; }
+    .flow-stepper { padding:0; }
+    .flow-marker { width:34px; height:34px; }
+    .flow-title { font-size:11px; white-space:normal; }
+    .flow-connector { flex-basis:clamp(20px,5vw,36px); height:34px; margin:0; }
+    .flow-rail, .flow-progress { top:16px; }
+    .flow-traveler { top:3px; width:18px; height:18px; }
+    .flow-hint { min-height:50px; padding:7px 5px; font-size:10px; }
     #search-shell.is-open { width:min(250px, calc(100vw - 210px)); }
     main { padding-top:24px !important; }
     .glass { border-radius:26px !important; }
@@ -265,8 +305,37 @@
 <!-- ================= OPTIMIZER TAB ================= -->
 <section id="tab-optimizer" role="tabpanel" aria-labelledby="tabbtn-optimizer" class="grid lg:grid-cols-12 gap-6">
 
+  <nav id="flow-stepper" class="flow-stepper" aria-label="BasketShift shopping journey">
+    <div class="flow-node is-current" data-flow-node="basket">
+      <button class="flow-button" type="button" data-flow-step="basket" aria-current="step" aria-describedby="flow-hint-basket">
+        <span class="flow-marker">01</span><span class="flow-title">Basket</span>
+      </button>
+      <p class="flow-hint" id="flow-hint-basket" hidden>Add items with search or the demo receipt.</p>
+    </div>
+    <div class="flow-connector flow-connector-plane" id="flow-connector-impact" aria-hidden="true">
+      <span class="flow-rail"></span><span class="flow-progress"></span>
+      <span class="flow-traveler"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M29.2 3.2a1.8 1.8 0 0 0-2-.35L3.1 13.2a1.8 1.8 0 0 0 .22 3.37l9.1 2.8 2.8 9.1a1.8 1.8 0 0 0 3.37.22L29.55 5.2a1.8 1.8 0 0 0-.35-2ZM17.1 24.7l-2.02-6.56 7.7-7.7-1.42-1.41-7.7 7.7-6.56-2.02 16.9-7.14-6.9 17.13Z"/></svg></span>
+    </div>
+    <div class="flow-node" data-flow-node="impact">
+      <button class="flow-button" type="button" data-flow-step="impact" aria-describedby="flow-hint-impact" aria-disabled="true">
+        <span class="flow-marker">02</span><span class="flow-title">Impact &amp; swaps</span>
+      </button>
+      <p class="flow-hint" id="flow-hint-impact">See your basket footprint and lower-impact alternatives.</p>
+    </div>
+    <div class="flow-connector flow-connector-bike" id="flow-connector-shopping" aria-hidden="true">
+      <span class="flow-rail"></span><span class="flow-progress"></span>
+      <span class="flow-traveler"><svg viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="flow-wheel" cx="8" cy="20" r="5.5"/><circle class="flow-wheel" cx="31" cy="20" r="5.5"/><path d="m8 20 7-11 7 11H8l5-8h8l5 8M15 9h-3M28 9h3M21 7h3"/></svg></span>
+    </div>
+    <div class="flow-node" data-flow-node="shopping">
+      <button class="flow-button" type="button" data-flow-step="shopping" aria-describedby="flow-hint-shopping" aria-disabled="true">
+        <span class="flow-marker">03</span><span class="flow-title">Shopping split</span>
+      </button>
+      <p class="flow-hint" id="flow-hint-shopping">Compare a simulated split across up to three supermarkets.</p>
+    </div>
+  </nav>
+
   <!-- Scanner -->
-  <div class="lg:col-span-4 glass rounded-2xl p-5 flex flex-col">
+  <div class="lg:col-span-4 glass rounded-2xl p-5 flex flex-col" data-flow-panel="basket">
     <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
       <h2 class="font-bold"><i class="fa-solid fa-receipt text-emerald-400 mr-2" aria-hidden="true"></i>Receipt Scanner</h2>
       <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">SIMULATED: OCR STUB</span>
@@ -285,7 +354,7 @@
   </div>
 
   <!-- Basket -->
-  <div class="lg:col-span-8 glass rounded-2xl p-5">
+  <div class="lg:col-span-8 glass rounded-2xl p-5" data-flow-panel="basket">
     <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
       <h2 class="font-bold"><i class="fa-solid fa-cart-shopping text-emerald-400 mr-2" aria-hidden="true"></i>Your Basket <span id="basket-count" class="text-slate-500 text-sm font-normal"></span></h2>
       <div class="flex items-center gap-2 flex-wrap">
@@ -303,7 +372,7 @@
   </div>
 
   <!-- Dashboard -->
-  <div id="dashboard" class="lg:col-span-12 grid lg:grid-cols-12 gap-6 hidden">
+  <div id="dashboard" class="lg:col-span-12 grid lg:grid-cols-12 gap-6 hidden" data-flow-panel="impact">
     <div class="lg:col-span-4 glass rounded-2xl p-5">
       <h2 class="font-bold mb-4"><i class="fa-solid fa-smog text-emerald-400 mr-2" aria-hidden="true"></i>Basket Footprint</h2>
       <div class="grid grid-cols-2 gap-3 mb-4">
@@ -343,19 +412,19 @@
       </div>
       <div id="recipes" class="grid md:grid-cols-3 gap-3"></div>
     </section>
-    <section class="lg:col-span-12 glass rounded-2xl p-5" aria-labelledby="store-plan-title">
-      <div class="flex items-start sm:items-center justify-between gap-4 flex-wrap">
-        <div>
-          <div class="eyebrow">A practical next step · simulated</div>
-          <h2 id="store-plan-title" class="mt-2">Split your list across supermarkets</h2>
-          <p class="text-xs text-slate-500 mt-1">Compares demo item prices and eligible delivery fees, using no more than three stores.</p>
-        </div>
-        <button id="btn-plan-stores" type="button"><i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split</button>
-      </div>
-      <div id="store-plan-results" class="hidden mt-5"></div>
-      <p class="text-[10px] text-slate-500 mt-3">All retailer availability, prices, delivery options, fees and minimums below are illustrative prototype data; verify with each supermarket before shopping.</p>
-    </section>
   </div>
+  <section id="shopping-split" class="lg:col-span-12 glass rounded-2xl p-5 hidden" aria-labelledby="store-plan-title" data-flow-panel="shopping">
+    <div class="flex items-start sm:items-center justify-between gap-4 flex-wrap">
+      <div>
+        <div class="eyebrow">A practical next step · simulated</div>
+        <h2 id="store-plan-title" class="mt-2">Split your list across supermarkets</h2>
+        <p class="text-xs text-slate-500 mt-1">Compares demo item prices and eligible delivery fees, using no more than three stores.</p>
+      </div>
+      <button id="btn-plan-stores" type="button"><i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split</button>
+    </div>
+    <div id="store-plan-results" class="hidden mt-5"></div>
+    <p class="text-[10px] text-slate-500 mt-3">All retailer availability, prices, delivery options, fees and minimums below are illustrative prototype data; verify with each supermarket before shopping.</p>
+  </section>
 </section>
 
 <!-- ================= BENCHMARK TAB ================= -->
@@ -389,7 +458,7 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const state = { basket: [], analysis: null, applied: new Set(), chart: null, searchResults: [], activeIdx: -1, showAllSwaps: false, selectedStore: '', storePlan: null, stores: [] };
+const state = { basket: [], analysis: null, applied: new Set(), chart: null, searchResults: [], activeIdx: -1, showAllSwaps: false, selectedStore: '', storePlan: null, stores: [], flowStep: 'basket' };
 fetch('/api/stores').then(r => r.json()).then(stores => {
   state.stores = stores;
   stores.forEach(store => {
@@ -434,6 +503,83 @@ function showToast(msg, icon = 'fa-circle-check') {
     setTimeout(() => t.classList.add('hidden'), 140);
   }, 1500);
 }
+
+// ---------- Journey stepper ----------
+const FLOW_ORDER = ['basket', 'impact', 'shopping'];
+let flowTransitionId = 0;
+function renderFlowStep() {
+  const activeIndex = FLOW_ORDER.indexOf(state.flowStep);
+  document.querySelectorAll('[data-flow-node]').forEach(node => {
+    const step = node.dataset.flowNode;
+    const index = FLOW_ORDER.indexOf(step);
+    const active = step === state.flowStep;
+    node.classList.toggle('is-current', active);
+    node.classList.toggle('is-complete', index < activeIndex);
+    const button = node.querySelector('[data-flow-step]');
+    button.toggleAttribute('aria-current', active);
+    if (active) button.setAttribute('aria-current', 'step');
+    button.setAttribute('aria-disabled', String(index > 0 && !state.analysis));
+    const hint = node.querySelector('.flow-hint');
+    hint.hidden = active;
+    if (active) button.removeAttribute('aria-describedby');
+    else button.setAttribute('aria-describedby', hint.id);
+  });
+  document.querySelectorAll('[data-flow-panel]').forEach(panel => {
+    const visible = panel.dataset.flowPanel === state.flowStep && (state.flowStep === 'basket' || Boolean(state.analysis));
+    panel.classList.toggle('hidden', !visible);
+    panel.setAttribute('aria-hidden', String(!visible));
+  });
+  $('#flow-connector-impact').classList.toggle('is-complete', activeIndex > 0);
+  $('#flow-connector-shopping').classList.toggle('is-complete', activeIndex > 1);
+}
+function previewFlow(step, enabled) {
+  const connector = step === 'impact' ? $('#flow-connector-impact')
+    : step === 'shopping' ? $('#flow-connector-shopping') : null;
+  if (connector) connector.classList.toggle('is-preview', enabled);
+}
+async function setFlowStep(step, { animate = true, scroll = true } = {}) {
+  const targetIndex = FLOW_ORDER.indexOf(step);
+  if (targetIndex < 0) return false;
+  if (targetIndex > 0 && !state.analysis) {
+    showToast('Add products and run the impact analysis first.', 'fa-circle-info');
+    return false;
+  }
+  if (step === state.flowStep) {
+    flowTransitionId++;
+    document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
+    renderFlowStep();
+    return true;
+  }
+
+  const runId = ++flowTransitionId;
+  const currentIndex = FLOW_ORDER.indexOf(state.flowStep);
+  const connectors = [$('#flow-connector-impact'), $('#flow-connector-shopping')];
+  connectors.forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
+  if (animate && !reduceMotion && targetIndex > currentIndex) {
+    for (let index = currentIndex; index < targetIndex; index++) {
+      const connector = connectors[index];
+      connector.classList.add('is-traveling');
+      await new Promise(resolve => setTimeout(resolve, index === 0 ? 680 : 780));
+      if (runId !== flowTransitionId) return false;
+      connector.classList.remove('is-traveling');
+      connector.classList.add('is-complete');
+    }
+  }
+  if (runId !== flowTransitionId) return false;
+  state.flowStep = step;
+  renderFlowStep();
+  if (scroll) $('#flow-stepper').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  return true;
+}
+document.querySelectorAll('[data-flow-step]').forEach(button => {
+  const step = button.dataset.flowStep;
+  button.addEventListener('pointerenter', () => previewFlow(step, true));
+  button.addEventListener('pointerleave', () => previewFlow(step, false));
+  button.addEventListener('focus', () => previewFlow(step, true));
+  button.addEventListener('blur', () => previewFlow(step, false));
+  button.addEventListener('click', () => setFlowStep(step));
+});
+renderFlowStep();
 
 // ---------- Tabs ----------
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
@@ -505,7 +651,7 @@ function renderBasket() {
 function invalidateAnalysis() {
   state.analysis = null; state.applied.clear(); state.showAllSwaps = false;
   state.storePlan = null; $('#store-plan-results').classList.add('hidden');
-  $('#dashboard').classList.add('hidden');
+  setFlowStep('basket', { animate: false, scroll: false });
 }
 window.removeItem = i => { state.basket.splice(i, 1); invalidateAnalysis(); renderBasket(); };
 function addProduct(p) {
@@ -625,7 +771,7 @@ $('#btn-scan').onclick = async () => {
   $('#receipt-lines').innerHTML = data.lines.map((l, i) => `<div class="flex justify-between ${reduceMotion ? '' : 'fade-in'}" ${reduceMotion ? '' : `style="animation-delay:${i*50}ms"`}><span>${esc(l.receipt_line)}</span><span>${(1.5 + (i*1.37)%6).toFixed(2)}€</span></div>`).join('');
   const nPred = data.lines.filter(l => l.product.predicted).length;
   log(`Done: ${data.lines.length} items matched, ${nPred} Eco-Scores predicted by AI.`);
-  state.basket = data.lines.map(l => l.product); state.applied.clear();
+  state.basket = data.lines.map(l => l.product); invalidateAnalysis();
   renderBasket(); btn.disabled = false; btn.classList.remove('opacity-60');
   analyze();
 };
@@ -637,9 +783,9 @@ async function analyze() {
   const res = await fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) });
   state.analysis = await res.json(); state.applied.clear(); state.showAllSwaps = false; state.storePlan = null;
   $('#store-plan-results').classList.add('hidden');
-  $('#dashboard').classList.remove('hidden');
   renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
-  $('#dashboard').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  renderFlowStep();
+  await setFlowStep('impact', { animate: true, scroll: true });
 }
 
 function allSwaps() { return [...(state.analysis?.pareto_swaps || []), ...(state.analysis?.other_swaps || [])]; }
