@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BasketShift — Pareto Grocery Carbon Optimizer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style>
+  body { background: radial-gradient(1200px 600px at 10% -10%, rgba(16,185,129,.15), transparent),
+                     radial-gradient(900px 500px at 110% 10%, rgba(56,189,248,.10), transparent), #020617; }
+  .glass { background: rgba(15,23,42,.6); backdrop-filter: blur(14px); border: 1px solid rgba(148,163,184,.12); }
+  .laser { position:absolute; left:0; right:0; height:3px; background:#34d399;
+           box-shadow:0 0 18px 6px rgba(52,211,153,.7); top:0; display:none; }
+  .scanning .laser { display:block; animation: scan 1.25s ease-in-out 2 alternate; }
+  @keyframes scan { from { top:0 } to { top:calc(100% - 3px) } }
+  .receipt { background: repeating-linear-gradient(#f8fafc, #f8fafc 22px, #e2e8f0 23px); font-family: ui-monospace, monospace; }
+  .fade-in { animation: fade .45s ease both; }
+  @keyframes fade { from { opacity:0; transform: translateY(8px) } to { opacity:1; transform:none } }
+  .grade { width:2rem; height:2rem; display:inline-flex; align-items:center; justify-content:center; border-radius:.5rem; font-weight:800; color:#020617 }
+  .g-a{background:#10b981}.g-b{background:#84cc16}.g-c{background:#facc15}.g-d{background:#fb923c}.g-e{background:#ef4444}
+  .tab-active { color:#34d399; border-color:#34d399; }
+  .applied { opacity:.55; filter:saturate(.4); }
+</style>
+</head>
+<body class="min-h-full text-slate-200 antialiased">
+
+<!-- Header -->
+<header class="sticky top-0 z-20 glass border-x-0 border-t-0">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-400/15 flex items-center justify-center text-emerald-400 text-xl"><i class="fa-solid fa-basket-shopping"></i></div>
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight">Basket<span class="text-emerald-400">Shift</span></h1>
+        <p class="text-xs text-slate-400">Pareto grocery carbon optimizer · Open Food Facts Spain</p>
+      </div>
+    </div>
+    <div class="hidden md:flex items-center gap-2 text-[11px] font-bold">
+      <span class="px-2.5 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30"><i class="fa-solid fa-microchip mr-1"></i>REAL AI ENGINE</span>
+      <span class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30"><i class="fa-solid fa-flask mr-1"></i>SIMULATED OCR</span>
+    </div>
+  </div>
+  <nav class="max-w-7xl mx-auto px-6 flex gap-6 text-sm">
+    <button data-tab="optimizer" class="tab tab-active border-b-2 pb-2 font-semibold">Optimizer</button>
+    <button data-tab="benchmark" class="tab border-b-2 border-transparent pb-2 font-semibold text-slate-400 hover:text-slate-200">Model Benchmark</button>
+  </nav>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-8">
+<!-- ================= OPTIMIZER TAB ================= -->
+<section id="tab-optimizer" class="grid lg:grid-cols-12 gap-6">
+
+  <!-- Scanner -->
+  <div class="lg:col-span-4 glass rounded-2xl p-5 flex flex-col">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold"><i class="fa-solid fa-receipt text-emerald-400 mr-2"></i>Receipt Scanner</h2>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">SIMULATED: OCR STUB</span>
+    </div>
+    <div id="scanner" class="relative rounded-xl overflow-hidden receipt text-slate-700 text-[11px] leading-[23px] px-4 py-3 h-72">
+      <div class="laser"></div>
+      <div class="text-center font-bold">SUPERMERCADO DEMO · MADRID</div>
+      <div class="text-center">CIF B-00000000 · 19/12/2026</div>
+      <div id="receipt-lines" class="mt-1"><div class="text-center text-slate-400 mt-10">— insert receipt —</div></div>
+    </div>
+    <div id="scan-log" class="mt-3 font-mono text-[11px] text-emerald-300/90 h-16 overflow-hidden"></div>
+    <button id="btn-scan" class="mt-2 w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-bold hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20">
+      <i class="fa-solid fa-barcode mr-2"></i>Scan Supermarket Receipt
+    </button>
+    <p class="text-[11px] text-slate-500 mt-2">OCR is a deliberate stub: it loads a pre-built receipt mapped to <b>real</b> OFF Spain products. Everything downstream is real AI.</p>
+  </div>
+
+  <!-- Basket -->
+  <div class="lg:col-span-8 glass rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
+      <h2 class="font-bold"><i class="fa-solid fa-cart-shopping text-emerald-400 mr-2"></i>Your Basket <span id="basket-count" class="text-slate-500 text-sm font-normal"></span></h2>
+      <div class="relative w-full sm:w-80">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+        <input id="search" placeholder="Search real OFF Spain products…" autocomplete="off"
+               class="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900/80 border border-slate-700 focus:border-emerald-400 outline-none text-sm" />
+        <div id="search-results" class="absolute z-30 mt-1 w-full max-h-72 overflow-auto rounded-lg glass hidden"></div>
+      </div>
+    </div>
+    <div id="basket" class="divide-y divide-slate-800">
+      <div class="text-slate-500 text-sm py-10 text-center">Scan a receipt or search to add products.</div>
+    </div>
+    <button id="btn-analyze" class="mt-4 px-5 py-2.5 rounded-lg border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400/10 font-semibold text-sm disabled:opacity-40" disabled>
+      <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Run Pareto Optimizer
+    </button>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="lg:col-span-12 grid lg:grid-cols-12 gap-6 hidden">
+    <div class="lg:col-span-4 glass rounded-2xl p-5">
+      <h2 class="font-bold mb-4"><i class="fa-solid fa-smog text-emerald-400 mr-2"></i>Basket Footprint</h2>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="rounded-xl bg-slate-900/70 p-3"><div class="text-[11px] text-slate-400">Before</div><div class="text-2xl font-extrabold"><span id="kpi-before">0</span><span class="text-sm text-slate-400"> kg</span></div></div>
+        <div class="rounded-xl bg-emerald-400/10 p-3"><div class="text-[11px] text-emerald-300">Now</div><div class="text-2xl font-extrabold text-emerald-300"><span id="kpi-now">0</span><span class="text-sm"> kg</span></div></div>
+      </div>
+      <div class="flex justify-between text-xs text-slate-400 mb-1"><span>Reduction</span><span id="kpi-pct" class="text-emerald-300 font-bold">0%</span></div>
+      <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="kpi-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-700" style="width:0%"></div></div>
+      <canvas id="chart" class="mt-5" height="210"></canvas>
+      <p id="pareto-note" class="text-[11px] text-slate-500 mt-3"></p>
+    </div>
+    <div class="lg:col-span-8 glass rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold"><i class="fa-solid fa-chart-simple text-emerald-400 mr-2"></i>The 80/20 Swap Plan</h2>
+        <button id="btn-apply-all" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-bold hover:bg-emerald-300">Apply all Pareto swaps</button>
+      </div>
+      <div id="swaps" class="grid md:grid-cols-1 gap-3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BENCHMARK TAB ================= -->
+<section id="tab-benchmark" class="hidden">
+  <div class="grid lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 glass rounded-2xl p-5">
+      <h2 class="font-bold mb-1"><i class="fa-solid fa-scale-balanced text-emerald-400 mr-2"></i>Missing Eco-Score Predictor — Baseline vs AI</h2>
+      <p class="text-xs text-slate-400 mb-4">Same held-out 20% test set (stratified, random_state=42) of real OFF Spain products with known Eco-Scores.</p>
+      <div id="bench-cards" class="grid sm:grid-cols-2 gap-4"></div>
+      <canvas id="bench-chart" class="mt-6" height="170"></canvas>
+      <div id="bench-dataset" class="mt-4 text-xs text-slate-400"></div>
+    </div>
+    <div class="lg:col-span-5 glass rounded-2xl p-5">
+      <h2 class="font-bold mb-3"><i class="fa-solid fa-table-cells text-emerald-400 mr-2"></i>Confusion Matrix</h2>
+      <img src="/reports/confusion_matrix.png" alt="confusion matrix" class="rounded-xl w-full" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'text-slate-500 text-sm',textContent:'Run scripts/train_and_eval.py to generate.'}))" />
+    </div>
+    <div class="lg:col-span-12 glass rounded-2xl p-5">
+      <h2 class="font-bold mb-3"><i class="fa-solid fa-list-check text-emerald-400 mr-2"></i>Honest examples</h2>
+      <div id="bench-examples" class="grid md:grid-cols-2 gap-4 text-sm"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="max-w-7xl mx-auto px-6 pb-8 text-[11px] text-slate-500">
+  CO2e values are an Eco-Score tier proxy (Agribalyse-inspired: A=0.5, B=1.2, C=2.5, D=4.8, E=8.5 kg CO2e/unit), not product-level LCA. Data © Open Food Facts contributors (ODbL).
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { basket: [], analysis: null, applied: new Set(), chart: null };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gradeBadge = g => `<span class="grade g-${g}">${(g||'?').toUpperCase()}</span>`;
+const img = p => p.image_small_url ? `<img src="${esc(p.image_small_url)}" class="w-10 h-10 rounded-lg object-cover bg-white" loading="lazy">`
+                                   : `<div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-slate-500"><i class="fa-solid fa-box"></i></div>`;
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => { x.classList.remove('tab-active'); x.classList.add('border-transparent','text-slate-400'); });
+  b.classList.add('tab-active'); b.classList.remove('border-transparent','text-slate-400');
+  $('#tab-optimizer').classList.toggle('hidden', b.dataset.tab !== 'optimizer');
+  $('#tab-benchmark').classList.toggle('hidden', b.dataset.tab !== 'benchmark');
+  if (b.dataset.tab === 'benchmark') loadBenchmark();
+});
+
+// ---------- Basket ----------
+function renderBasket() {
+  $('#basket-count').textContent = state.basket.length ? `(${state.basket.length} items)` : '';
+  $('#btn-analyze').disabled = !state.basket.length;
+  if (!state.basket.length) { $('#basket').innerHTML = '<div class="text-slate-500 text-sm py-10 text-center">Scan a receipt or search to add products.</div>'; return; }
+  $('#basket').innerHTML = state.basket.map((p, i) => `
+    <div class="flex items-center gap-3 py-2.5 fade-in" style="animation-delay:${i*60}ms">
+      ${img(p)}
+      <div class="flex-1 min-w-0">
+        <div class="font-medium truncate">${esc(p.product_name)}</div>
+        <div class="text-xs text-slate-500 truncate">${esc(p.brands)} · ${esc(p.main_category)}</div>
+      </div>
+      ${p.predicted ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 border border-sky-400/30" title="Eco-Score missing in Open Food Facts — predicted by RandomForest">AI-PREDICTED · ${Math.round(p.confidence*100)}%</span>`
+                    : `<span class="text-[10px] text-slate-500">OFF score</span>`}
+      ${gradeBadge(p.effective_grade)}
+      <div class="w-16 text-right text-sm font-mono">${p.co2e_kg.toFixed(1)}<span class="text-slate-500 text-[10px]"> kg</span></div>
+      <button class="text-slate-500 hover:text-red-400 px-1" onclick="removeItem(${i})"><i class="fa-solid fa-xmark"></i></button>
+    </div>`).join('');
+}
+window.removeItem = i => { state.basket.splice(i, 1); renderBasket(); };
+function addProduct(p) { if (!state.basket.some(x => x.code === p.code)) state.basket.push(p); renderBasket(); }
+
+// ---------- Search ----------
+let searchTimer;
+$('#search').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('#search-results').classList.add('hidden'); return; }
+  searchTimer = setTimeout(async () => {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+    const box = $('#search-results');
+    box.innerHTML = res.length ? res.map((p, i) => `
+      <button class="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-slate-800/80" data-i="${i}">
+        ${gradeBadge(p.effective_grade)}<span class="truncate text-sm flex-1">${esc(p.product_name)} <span class="text-slate-500">${esc(p.brands)}</span></span>
+        ${p.predicted ? '<span class="text-[9px] text-sky-300">AI</span>' : ''}
+      </button>`).join('') : '<div class="px-3 py-2 text-sm text-slate-500">No matches</div>';
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { addProduct(res[+b.dataset.i]); box.classList.add('hidden'); $('#search').value = ''; });
+    box.classList.remove('hidden');
+  }, 220);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#search, #search-results')) $('#search-results').classList.add('hidden'); });
+
+// ---------- Simulated OCR scanner ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function log(msg) { const el = document.createElement('div'); el.className = 'fade-in'; el.textContent = '> ' + msg; $('#scan-log').appendChild(el); while ($('#scan-log').children.length > 3) $('#scan-log').firstChild.remove(); }
+$('#btn-scan').onclick = async () => {
+  const btn = $('#btn-scan'); btn.disabled = true; btn.classList.add('opacity-60');
+  $('#scan-log').innerHTML = '';
+  const dataP = fetch('/api/sample-receipt').then(r => r.json());
+  $('#receipt-lines').innerHTML = '<div class="text-center text-slate-400 mt-10">scanning…</div>';
+  $('#scanner').classList.add('scanning');
+  log('Extracting line items...'); await sleep(850);
+  log('Matching to Open Food Facts Spain...'); await sleep(850);
+  log('Predicting missing Eco-Scores...'); await sleep(800);
+  const data = await dataP;
+  $('#scanner').classList.remove('scanning');
+  $('#receipt-lines').innerHTML = data.lines.map((l, i) => `<div class="flex justify-between fade-in" style="animation-delay:${i*70}ms"><span>${esc(l.receipt_line)}</span><span>${(1.5 + (i*1.37)%6).toFixed(2)}€</span></div>`).join('');
+  const nPred = data.lines.filter(l => l.product.predicted).length;
+  log(`Done: ${data.lines.length} items matched, ${nPred} Eco-Scores predicted by AI.`);
+  state.basket = data.lines.map(l => l.product); state.applied.clear();
+  renderBasket(); btn.disabled = false; btn.classList.remove('opacity-60');
+  analyze();
+};
+
+// ---------- Analysis / Pareto ----------
+$('#btn-analyze').onclick = () => analyze();
+async function analyze() {
+  if (!state.basket.length) return;
+  const res = await fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) });
+  state.analysis = await res.json(); state.applied.clear();
+  $('#dashboard').classList.remove('hidden');
+  renderSwaps(); updateKpis(true);
+  $('#dashboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function currentCo2() { const a = state.analysis; return a.total_co2e_kg - a.pareto_swaps.filter(s => state.applied.has(s.from.code)).reduce((t, s) => t + s.co2_saved, 0); }
+
+function animateNumber(el, to) {
+  const from = parseFloat(el.textContent) || 0, t0 = performance.now(), dur = 900;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (from + (to - from) * e).toFixed(1); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+function updateKpis(reset) {
+  const a = state.analysis, now = currentCo2(), pct = a.total_co2e_kg ? 100 * (a.total_co2e_kg - now) / a.total_co2e_kg : 0;
+  animateNumber($('#kpi-before'), a.total_co2e_kg);
+  animateNumber($('#kpi-now'), now);
+  $('#kpi-pct').textContent = pct.toFixed(1) + '%';
+  $('#kpi-bar').style.width = pct + '%';
+  $('#pareto-note').textContent = `Pareto check: the top 3 items cause ${a.top3_items_share_pct}% of this basket's footprint. Applying the ${a.pareto_swaps.length} best swaps saves ${a.reduction_pct}%.`;
+  drawChart(a.total_co2e_kg, now, a.after_co2e_kg, reset);
+}
+
+function drawChart(before, now, best) {
+  const data = { labels: ['Before', 'Now', 'Best plan'], datasets: [{ data: [before, now, best], backgroundColor: ['#ef4444aa', '#34d399', '#84cc1666'], borderRadius: 8 }] };
+  if (state.chart) { state.chart.data = data; state.chart.update(); return; }
+  state.chart = new Chart($('#chart'), { type: 'bar', data, options: { plugins: { legend: { display: false } }, animation: { duration: 900 },
+    scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' }, title: { display: true, text: 'kg CO2e (proxy)', color: '#94a3b8' } }, x: { ticks: { color: '#cbd5e1' }, grid: { display: false } } } } });
+}
+
+function renderSwaps() {
+  const a = state.analysis;
+  if (!a.pareto_swaps.length) { $('#swaps').innerHTML = '<div class="text-slate-400 text-sm">No sensible lower-impact swaps found (similarity &lt; 0.25). Your basket is already lean or items are unique.</div>'; return; }
+  $('#swaps').innerHTML = a.pareto_swaps.map((s, i) => {
+    const done = state.applied.has(s.from.code);
+    return `
+    <div class="rounded-xl border ${done ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-slate-700/70 bg-slate-900/50'} p-4 fade-in" style="animation-delay:${i*90}ms">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-emerald-300">#${i+1} PARETO SWAP · saves ${s.co2_saved.toFixed(1)} kg (${s.pct_of_basket}% of basket)</span>
+        <span class="text-[11px] text-slate-400">semantic similarity <b class="text-slate-200">${Math.round(s.similarity*100)}%</b></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex-1 flex items-center gap-2 min-w-0 ${done ? 'applied' : ''}">${img(s.from)}${gradeBadge(s.from.effective_grade)}<div class="min-w-0"><div class="truncate text-sm">${esc(s.from.product_name)}</div><div class="text-[11px] text-slate-500 truncate">${esc(s.from.brands)}${s.from.predicted ? ' · <span class="text-sky-300">AI-predicted</span>' : ''}</div></div></div>
+        <i class="fa-solid fa-arrow-right-long text-emerald-400"></i>
+        <div class="flex-1 flex items-center gap-2 min-w-0">${img(s.to)}${gradeBadge(s.to.effective_grade)}<div class="min-w-0"><div class="truncate text-sm">${esc(s.to.product_name)}</div><div class="text-[11px] text-slate-500 truncate">${esc(s.to.brands)}</div></div></div>
+        <button class="shrink-0 text-xs px-3 py-1.5 rounded-lg font-bold ${done ? 'bg-slate-700 text-slate-300' : 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'}" onclick="toggleSwap('${esc(s.from.code)}')">${done ? '<i class="fa-solid fa-rotate-left mr-1"></i>Undo' : '<i class="fa-solid fa-check mr-1"></i>Apply Swap'}</button>
+      </div>
+    </div>`; }).join('');
+}
+window.toggleSwap = code => { state.applied.has(code) ? state.applied.delete(code) : state.applied.add(code); renderSwaps(); updateKpis(); };
+$('#btn-apply-all').onclick = () => { state.analysis.pareto_swaps.forEach(s => state.applied.add(s.from.code)); renderSwaps(); updateKpis(); };
+
+// ---------- Benchmark ----------
+let benchLoaded = false;
+async function loadBenchmark() {
+  if (benchLoaded) return;
+  const r = await fetch('/api/benchmark');
+  if (!r.ok) { $('#bench-cards').innerHTML = '<p class="text-slate-500">Run scripts/train_and_eval.py first.</p>'; return; }
+  const b = await r.json(); benchLoaded = true;
+  const card = (m, accent) => `<div class="rounded-xl p-4 ${accent ? 'bg-emerald-400/10 border border-emerald-400/30' : 'bg-slate-900/70'}">
+      <div class="text-xs ${accent ? 'text-emerald-300' : 'text-slate-400'}">${esc(m.name)}</div>
+      <div class="mt-2 flex gap-6"><div><div class="text-3xl font-extrabold">${(m.accuracy*100).toFixed(1)}%</div><div class="text-[11px] text-slate-400">Accuracy</div></div>
+      <div><div class="text-3xl font-extrabold">${m.macro_f1.toFixed(3)}</div><div class="text-[11px] text-slate-400">Macro F1</div></div></div></div>`;
+  $('#bench-cards').innerHTML = card(b.baseline, false) + card(b.ai_model, true);
+  const d = b.dataset;
+  $('#bench-dataset').innerHTML = `Dataset: <b>${d.total_products}</b> OFF Spain products · <b>${d.missing_ecoscore_pct}%</b> missing Eco-Score · train ${d.train_size} / test ${d.test_size}.`;
+  new Chart($('#bench-chart'), { type: 'bar', data: { labels: ['Accuracy', 'Macro F1'], datasets: [
+      { label: 'Baseline', data: [b.baseline.accuracy, b.baseline.macro_f1], backgroundColor: '#64748b', borderRadius: 6 },
+      { label: 'RandomForest', data: [b.ai_model.accuracy, b.ai_model.macro_f1], backgroundColor: '#34d399', borderRadius: 6 }] },
+    options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { y: { min: 0, max: 1, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#cbd5e1' }, grid: { display: false } } } } });
+  const ex = (arr, ok) => arr.map(e => `<div class="flex items-center gap-3 py-2"><i class="fa-solid ${ok ? 'fa-circle-check text-emerald-400' : 'fa-circle-xmark text-red-400'}"></i>
+      <div class="flex-1 min-w-0"><div class="truncate">${esc(e.product_name)}</div><div class="text-[11px] text-slate-500">${esc(e.main_category)}</div></div>
+      <span class="text-xs text-slate-400">true</span>${gradeBadge(e.true_grade)}<span class="text-xs text-slate-400">pred</span>${gradeBadge(e.predicted_grade)}</div>`).join('');
+  $('#bench-examples').innerHTML = `<div><h3 class="text-emerald-300 font-semibold mb-1">Successes</h3>${ex(b.successes, true)}</div><div><h3 class="text-red-300 font-semibold mb-1">Failures</h3>${ex(b.failures, false)}</div>`;
+}
+</script>
+</body>
+</html>

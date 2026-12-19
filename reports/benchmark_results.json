@@ -1,0 +1,54 @@
+{
+  "dataset": {
+    "total_products": 1470,
+    "labelled_products": 1036,
+    "missing_ecoscore_pct": 29.52,
+    "train_size": 828,
+    "test_size": 208,
+    "grade_distribution": {
+      "a": 149,
+      "b": 182,
+      "c": 218,
+      "d": 246,
+      "e": 241
+    }
+  },
+  "baseline": {
+    "name": "Per-category majority grade",
+    "accuracy": 0.4663,
+    "macro_f1": 0.4361
+  },
+  "ai_model": {
+    "name": "TF-IDF + StandardScaler + RandomForest(200)",
+    "accuracy": 0.601,
+    "macro_f1": 0.601
+  },
+  "successes": [
+    {
+      "product_name": "Biscuits complets avoine blé - chocolat",
+      "main_category": "biscuits",
+      "true_grade": "c",
+      "predicted_grade": "c"
+    },
+    {
+      "product_name": "Huile de tournesol",
+      "main_category": "vegetable-oils",
+      "true_grade": "c",
+      "predicted_grade": "c"
+    }
+  ],
+  "failures": [
+    {
+      "product_name": "High Protein Schoko Pudding Lidl",
+      "main_category": "dairies",
+      "true_grade": "a",
+      "predicted_grade": "d"
+    },
+    {
+      "product_name": "Tomate",
+      "main_category": "breads",
+      "true_grade": "a",
+      "predicted_grade": "b"
+    }
+  ]
+}
