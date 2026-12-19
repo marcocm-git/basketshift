@@ -21,7 +21,7 @@
   "ai_model": {
     "name": "TF-IDF + StandardScaler + RandomForest(200)",
     "accuracy": 0.601,
-    "macro_f1": 0.601
+    "macro_f1": 0.5983
   },
   "successes": [
     {

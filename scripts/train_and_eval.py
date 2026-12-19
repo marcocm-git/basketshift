@@ -5,12 +5,16 @@ Output: models/ecoscore_model.joblib, reports/benchmark_results.json, reports/co
 """
 from __future__ import annotations
 
-import json
-import sys
-from pathlib import Path
+import os
 
-import joblib
-import matplotlib
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl")
+
+import json  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import joblib  # noqa: E402
+import matplotlib  # noqa: E402
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
