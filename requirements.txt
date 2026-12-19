@@ -1,5 +1,8 @@
-# Tested on Python 3.14 with: fastapi 0.168.3, uvicorn 0.58.0, pandas 3.1.2, numpy 2.5.5,
-# scikit-learn 1.10.0, joblib 1.6.0, requests 2.34.2, matplotlib 3.11.2, seaborn 0.13.2
+# Verified on Linux / Python 3.11 with scikit-learn 1.9.1 (the committed model is
+# retrained in-env by scripts/train_and_eval.py, so the exact sklearn build only has
+# to match itself). Loose `>=` pins keep install working across 3.11-3.14.
+# NOTE: a joblib model trained on one sklearn version may fail to unpickle on another
+# (we hit this: a 1.10.0 pickle would not load under 1.9.1). Re-run train_and_eval.py.
 fastapi>=0.115
 uvicorn>=0.30
 pandas>=2.2
@@ -9,3 +12,4 @@ joblib>=1.4
 requests>=2.32
 matplotlib>=3.9
 seaborn>=0.13
+pytest>=8          # test suite: pytest tests/
