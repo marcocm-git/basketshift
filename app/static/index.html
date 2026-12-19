@@ -20,7 +20,7 @@
     --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
     --ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
   }
-  body { background: radial-gradient(1200px 600px at 10% -10%, rgba(16,185,129,.15), transparent),
+  body { display:flex; flex-direction:column; min-height:100vh; background: radial-gradient(1200px 600px at 10% -10%, rgba(16,185,129,.15), transparent),
                      radial-gradient(900px 500px at 110% 10%, rgba(56,189,248,.10), transparent), #020617; }
   .glass { background: rgba(15,23,42,.6); backdrop-filter: blur(14px); border: 1px solid rgba(148,163,184,.12); }
 
@@ -180,8 +180,6 @@
   #btn-more-swaps { min-height:44px; margin-top:12px; padding:0 18px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:#282725; font-size:13px; font-weight:600; }
   #btn-more-swaps:hover { background:#f3f0ee; }
   #store-filter { min-height:42px; max-width:210px; padding:0 34px 0 14px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:var(--ink); font-size:12px; }
-  #btn-plan-stores { min-height:46px; padding:0 18px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font-size:13px; font-weight:600; }
-  #btn-plan-stores:hover { background:#30302d; color:#fff; }
   #receipt-search-link { color:var(--leaf); font-weight:600; text-decoration:underline; text-decoration-color:#9bb59b; text-underline-offset:2px; }
   #receipt-search-link:hover { color:var(--ink); }
   .flow-stepper { position:relative; grid-column:1 / -1; justify-self:center; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; width:100%; max-width:660px; margin-top:8px; padding:18px 0 0; }
@@ -198,6 +196,7 @@
   .flow-node.is-current .flow-button, .flow-node.is-complete .flow-button { color:var(--ink); }
   .flow-node.is-current .flow-marker { color:#fff; background:var(--ink); border-color:var(--ink); transform:scale(1.05); }
   .flow-node.is-complete .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
+  .flow-node.is-arrived .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
   .flow-button:hover .flow-marker { transform:translateY(-2px); }
   .flow-button[aria-disabled="true"] { cursor:not-allowed; }
   .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
@@ -211,6 +210,7 @@
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
   .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path var(--flow-rail-duration,.65s) linear; }
   .flow-connector.is-preview .flow-progress, .flow-connector.is-traveling .flow-progress { clip-path:inset(0 0 0 0); }
+  .flow-connector.is-arrived .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
   .flow-connector-bike .flow-traveler { top:-11px; width:34px; height:34px; }
@@ -282,7 +282,8 @@
   #dashboard > div { border-radius:32px !important; }
   #contrib-list .co2bar-fill { background:linear-gradient(90deg,#39734b,#f37338) !important; }
   #pareto-note { color:#69635f !important; }
-  footer { margin-top:64px; padding:45px clamp(24px,6vw,90px) 30px !important; color:#eee9e4 !important; background:#141413; border-radius:40px 40px 0 0; max-width:none !important; }
+  main { flex:1 0 auto; width:100%; }
+  footer { flex:0 0 auto; margin-top:auto; padding:45px clamp(24px,6vw,90px) 30px !important; color:#eee9e4 !important; background:#141413; border-radius:40px 40px 0 0; max-width:none !important; }
   #toast { color:var(--ink) !important; background:white !important; }
   .kpi-bar-fill { background:linear-gradient(90deg,#39734b,#78a45e) !important; }
   @media (max-width:767px) {
@@ -458,9 +459,8 @@
         <h2 id="store-plan-title" class="mt-2">Split your list across supermarkets</h2>
         <p class="text-xs text-slate-500 mt-1">Compares demo item prices and eligible delivery fees, using no more than three stores.</p>
       </div>
-      <button id="btn-plan-stores" type="button"><i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split</button>
     </div>
-    <div id="store-plan-results" class="hidden mt-5"></div>
+    <div id="store-plan-results" class="mt-5"></div>
     <p class="text-[10px] text-slate-500 mt-3">All retailer availability, prices, delivery options, fees and minimums below are illustrative prototype data; verify with each supermarket before shopping.</p>
   </section>
 </section>
@@ -546,6 +546,7 @@ function showToast(msg, icon = 'fa-circle-check') {
 const FLOW_ORDER = ['basket', 'impact', 'shopping'];
 let flowTransitionId = 0;
 const flowCompletedTransitions = new Set();
+let flowPendingStep = null;
 function renderFlowStep() {
   const activeIndex = FLOW_ORDER.indexOf(state.flowStep);
   document.querySelectorAll('[data-flow-node]').forEach(node => {
@@ -554,11 +555,14 @@ function renderFlowStep() {
     const active = step === state.flowStep;
     node.classList.toggle('is-current', active);
     node.classList.toggle('is-complete', index < activeIndex);
+    node.classList.toggle('is-arrived', flowPendingStep === step);
     const button = node.querySelector('[data-flow-step]');
     button.toggleAttribute('aria-current', active);
     if (active) button.setAttribute('aria-current', 'step');
     button.setAttribute('aria-disabled', String(index > 0 && !state.analysis));
     const hint = node.querySelector('.flow-hint');
+    if (!hint.dataset.defaultText) hint.dataset.defaultText = hint.textContent;
+    hint.textContent = flowPendingStep === step ? 'Arrived — select again to open this step.' : hint.dataset.defaultText;
     hint.hidden = active;
     if (active) button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', hint.id);
@@ -568,8 +572,8 @@ function renderFlowStep() {
     panel.classList.toggle('hidden', !visible);
     panel.setAttribute('aria-hidden', String(!visible));
   });
-  $('#flow-connector-impact').classList.toggle('is-complete', activeIndex > 0);
-  $('#flow-connector-shopping').classList.toggle('is-complete', activeIndex > 1);
+  $('#flow-connector-impact').classList.toggle('is-complete', activeIndex > 0 || flowCompletedTransitions.has(0));
+  $('#flow-connector-shopping').classList.toggle('is-complete', activeIndex > 1 || flowCompletedTransitions.has(1));
 }
 function previewFlow(step, enabled) {
   const connector = step === 'impact' ? $('#flow-connector-impact')
@@ -583,14 +587,18 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
     showToast('Add products and run the impact analysis first.', 'fa-circle-info');
     return false;
   }
+  if (step === 'shopping') void buildStorePlan();
   if (step === state.flowStep) {
     flowTransitionId++;
+    flowPendingStep = null;
     document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling', 'is-preview', 'is-arrived'));
     renderFlowStep();
     return true;
   }
 
   const runId = ++flowTransitionId;
+  flowPendingStep = null;
+  renderFlowStep();
   const currentIndex = FLOW_ORDER.indexOf(state.flowStep);
   const connectors = [$('#flow-connector-impact'), $('#flow-connector-shopping')];
   connectors.forEach(connector => connector.classList.remove('is-traveling', 'is-preview', 'is-arrived'));
@@ -612,7 +620,9 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
       connector.classList.add('is-arrived');
       await new Promise(resolve => setTimeout(resolve, 180));
       if (runId !== flowTransitionId) return false;
-      connector.classList.remove('is-arrived');
+      flowPendingStep = step;
+      renderFlowStep();
+      return true;
     }
   }
   if (runId !== flowTransitionId) return false;
@@ -700,7 +710,7 @@ function renderBasket() {
 }
 function invalidateAnalysis() {
   state.analysis = null; state.applied.clear(); state.showAllSwaps = false;
-  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  invalidateStorePlan();
   setFlowStep('basket', { animate: false, scroll: false });
 }
 window.removeItem = i => { state.basket.splice(i, 1); invalidateAnalysis(); renderBasket(); };
@@ -838,8 +848,8 @@ $('#btn-analyze').onclick = () => analyze();
 async function analyze() {
   if (!state.basket.length) return;
   const res = await fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) });
-  state.analysis = await res.json(); state.applied.clear(); state.showAllSwaps = false; state.storePlan = null;
-  $('#store-plan-results').classList.add('hidden');
+  state.analysis = await res.json(); state.applied.clear(); state.showAllSwaps = false;
+  invalidateStorePlan();
   renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
   renderFlowStep();
   await setFlowStep('impact', { animate: true, scroll: true });
@@ -852,6 +862,19 @@ function finalBasketCodes() {
     const appliedSwap = allSwaps().find(s => s.from.code === product.code && state.applied.has(product.code));
     return appliedSwap ? appliedSwap.to.code : product.code;
   });
+}
+let storePlanRequestId = 0;
+let storePlanPromise = null;
+let storePlanPromiseKey = '';
+let storePlanResultKey = '';
+function invalidateStorePlan() {
+  storePlanRequestId++;
+  storePlanPromise = null;
+  storePlanPromiseKey = '';
+  storePlanResultKey = '';
+  state.storePlan = null;
+  $('#store-plan-results').classList.add('hidden');
+  $('#store-plan-results').innerHTML = '';
 }
 function renderStorePlan(plan) {
   const money = value => `€${Number(value || 0).toFixed(2)}`;
@@ -869,25 +892,45 @@ function renderStorePlan(plan) {
       </article>`).join('')}</div>`;
   $('#store-plan-results').classList.remove('hidden');
 }
-$('#btn-plan-stores').onclick = async () => {
-  const button = $('#btn-plan-stores'); button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Comparing demo offers…';
-  try {
-    const response = await fetch('/api/allocate-basket', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ codes: finalBasketCodes() }),
-    });
-    const plan = await response.json();
-    if (!response.ok) throw new Error(plan.detail || 'Could not build shopping split');
-    state.storePlan = plan; renderStorePlan(plan);
-  } catch (error) {
-    $('#store-plan-results').innerHTML = `<p class="text-sm text-red-700">${esc(error.message)}</p>`;
-    $('#store-plan-results').classList.remove('hidden');
-  } finally {
-    button.disabled = false;
-    button.innerHTML = '<i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split';
-  }
-};
+function buildStorePlan() {
+  const codes = finalBasketCodes();
+  const key = JSON.stringify(codes);
+  if (state.storePlan && storePlanResultKey === key) return Promise.resolve(state.storePlan);
+  if (storePlanPromise && storePlanPromiseKey === key) return storePlanPromise;
+
+  const requestId = ++storePlanRequestId;
+  storePlanPromiseKey = key;
+  const results = $('#store-plan-results');
+  results.classList.remove('hidden');
+  results.innerHTML = '<p class="text-sm text-stone-500" role="status"><i class="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Preparing your supermarket split…</p>';
+  storePlanPromise = (async () => {
+    try {
+      const response = await fetch('/api/allocate-basket', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ codes }),
+      });
+      const plan = await response.json();
+      if (!response.ok) throw new Error(plan.detail || 'Could not build shopping split');
+      if (requestId !== storePlanRequestId) return null;
+      state.storePlan = plan;
+      storePlanResultKey = key;
+      renderStorePlan(plan);
+      return plan;
+    } catch (error) {
+      if (requestId === storePlanRequestId) {
+        results.innerHTML = `<div class="text-sm text-red-700" role="alert">${esc(error.message)} <button type="button" class="underline" onclick="buildStorePlan()">Try again</button></div>`;
+        results.classList.remove('hidden');
+      }
+      return null;
+    } finally {
+      if (requestId === storePlanRequestId) {
+        storePlanPromise = null;
+        storePlanPromiseKey = '';
+      }
+    }
+  })();
+  return storePlanPromise;
+}
 
 const RECIPE_IDEAS = [
   { title:'Tomato & olive oil pasta', icon:'fa-bowl-food', groups:['pasta','dairies','cheeses'], pantry:'Tomato, garlic, olive oil, herbs', method:'Toss warm pasta with quick tomato-garlic sauce; finish with herbs and a little cheese.' },
@@ -1005,13 +1048,13 @@ $('#btn-more-swaps').onclick = () => { state.showAllSwaps = !state.showAllSwaps;
 window.toggleSwap = code => {
   const applying = !state.applied.has(code);
   applying ? state.applied.add(code) : state.applied.delete(code);
-  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  invalidateStorePlan();
   renderBasket(); renderSwaps(); renderRecipes(); updateKpis();
   showToast(applying ? 'Swap applied' : 'Swap undone', applying ? 'fa-circle-check' : 'fa-rotate-left');
 };
 $('#btn-apply-all').onclick = () => {
   state.analysis.pareto_swaps.forEach(s => state.applied.add(s.from.code));
-  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  invalidateStorePlan();
   renderBasket(); renderSwaps(); renderRecipes(); updateKpis();
   showToast(`Applied all ${state.analysis.pareto_swaps.length} Pareto swaps`, 'fa-circle-check');
 };
