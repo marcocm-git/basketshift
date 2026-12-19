@@ -196,7 +196,8 @@
   .flow-node.is-current .flow-button, .flow-node.is-complete .flow-button { color:var(--ink); }
   .flow-node.is-current .flow-marker { color:#fff; background:var(--ink); border-color:var(--ink); transform:scale(1.05); }
   .flow-node.is-complete .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
-  .flow-node.is-arrived .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
+  .flow-node.is-building .flow-marker { background:linear-gradient(to top,var(--leaf-soft) 80%,var(--paper-raised) 80%); animation:flow-marker-fill 2.1s linear forwards; }
+  @keyframes flow-marker-fill { from { background:linear-gradient(to top,var(--leaf-soft) 0%,var(--paper-raised) 0%); } to { background:linear-gradient(to top,var(--leaf-soft) 80%,var(--paper-raised) 80%); } }
   .flow-button:hover .flow-marker { transform:translateY(-2px); }
   .flow-button[aria-disabled="true"] { cursor:not-allowed; }
   .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
@@ -210,7 +211,6 @@
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
   .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path var(--flow-rail-duration,.65s) linear; }
   .flow-connector.is-preview .flow-progress, .flow-connector.is-traveling .flow-progress { clip-path:inset(0 0 0 0); }
-  .flow-connector.is-arrived .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
   .flow-connector-bike .flow-traveler { top:-11px; width:34px; height:34px; }
@@ -220,9 +220,6 @@
   .flow-cloud svg { display:block; width:100%; height:100%; }
   .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift 1.5s ease-out both; }
   .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
-  .flow-connector.is-arrived .flow-traveler { opacity:1; animation:none; }
-  .flow-connector-plane.is-arrived .flow-traveler { left:100%; top:-2px; transform:translateX(-50%) rotate(22deg); }
-  .flow-connector-bike.is-arrived .flow-traveler { left:100%; top:-11px; transform:translateX(-50%); }
   .flow-connector-plane.is-preview .flow-traveler { animation:plane-flight 1.65s cubic-bezier(.45,.05,.55,.95) both; }
   .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll 2.25s cubic-bezier(.4,.05,.25,1) both; }
   .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight 1.5s cubic-bezier(.45,.05,.55,.95) both; }
@@ -546,7 +543,6 @@ function showToast(msg, icon = 'fa-circle-check') {
 const FLOW_ORDER = ['basket', 'impact', 'shopping'];
 let flowTransitionId = 0;
 const flowCompletedTransitions = new Set();
-let flowPendingStep = null;
 function renderFlowStep() {
   const activeIndex = FLOW_ORDER.indexOf(state.flowStep);
   document.querySelectorAll('[data-flow-node]').forEach(node => {
@@ -555,14 +551,12 @@ function renderFlowStep() {
     const active = step === state.flowStep;
     node.classList.toggle('is-current', active);
     node.classList.toggle('is-complete', index < activeIndex);
-    node.classList.toggle('is-arrived', flowPendingStep === step);
     const button = node.querySelector('[data-flow-step]');
     button.toggleAttribute('aria-current', active);
     if (active) button.setAttribute('aria-current', 'step');
     button.setAttribute('aria-disabled', String(index > 0 && !state.analysis));
+    button.setAttribute('aria-busy', String(node.classList.contains('is-building')));
     const hint = node.querySelector('.flow-hint');
-    if (!hint.dataset.defaultText) hint.dataset.defaultText = hint.textContent;
-    hint.textContent = flowPendingStep === step ? 'Arrived — select again to open this step.' : hint.dataset.defaultText;
     hint.hidden = active;
     if (active) button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', hint.id);
@@ -587,21 +581,23 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
     showToast('Add products and run the impact analysis first.', 'fa-circle-info');
     return false;
   }
-  if (step === 'shopping') void buildStorePlan();
+  const shoppingPlan = step === 'shopping' ? buildStorePlan() : null;
   if (step === state.flowStep) {
     flowTransitionId++;
-    flowPendingStep = null;
-    document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling', 'is-preview', 'is-arrived'));
+    document.querySelector('[data-flow-node="shopping"]').classList.remove('is-building');
+    document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
     renderFlowStep();
     return true;
   }
 
   const runId = ++flowTransitionId;
-  flowPendingStep = null;
+  const shoppingNode = document.querySelector('[data-flow-node="shopping"]');
+  shoppingNode.classList.remove('is-building');
+  if (step === 'shopping' && !state.storePlan) shoppingNode.classList.add('is-building');
   renderFlowStep();
   const currentIndex = FLOW_ORDER.indexOf(state.flowStep);
   const connectors = [$('#flow-connector-impact'), $('#flow-connector-shopping')];
-  connectors.forEach(connector => connector.classList.remove('is-traveling', 'is-preview', 'is-arrived'));
+  connectors.forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
   if (animate && !reduceMotion && targetIndex > currentIndex) {
     for (let index = currentIndex; index < targetIndex; index++) {
       const connector = connectors[index];
@@ -617,15 +613,14 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
       connector.classList.remove('is-traveling');
       connector.classList.add('is-complete');
       flowCompletedTransitions.add(index);
-      connector.classList.add('is-arrived');
-      await new Promise(resolve => setTimeout(resolve, 180));
-      if (runId !== flowTransitionId) return false;
-      flowPendingStep = step;
-      renderFlowStep();
-      return true;
     }
   }
   if (runId !== flowTransitionId) return false;
+  if (shoppingPlan) {
+    await shoppingPlan;
+    if (runId !== flowTransitionId) return false;
+    shoppingNode.classList.remove('is-building');
+  }
   state.flowStep = step;
   renderFlowStep();
   if (scroll) $('#flow-stepper').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
