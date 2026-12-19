@@ -99,11 +99,12 @@
     .reveal,
     .skeleton::after,
     .co2bar-fill,
-    .tactile,
     .kpi-bar-fill {
       animation: none;
       transition: none;
     }
+    /* .tactile keeps its color/border fades; only the press-scale transform is dropped. */
+    .tactile:active { transform: none; }
   }
 </style>
 </head>

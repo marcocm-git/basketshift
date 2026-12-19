@@ -149,20 +149,22 @@ class BasketShift:
 
         sims = cosine_similarity(self.matrix[idx], self.matrix[cand]).ravel()
         for _tier, mask in tiers:
-            if not mask.any():
+            # Gate candidacy on the RAW cosine threshold FIRST: a tier is only
+            # "satisfied" when it holds an above-threshold candidate. The bonus
+            # must never pull a sub-threshold candidate past the gate.
+            eligible = mask & (sims >= SIM_THRESHOLD)
+            if not eligible.any():
                 continue
-            tier_sims = np.where(mask, sims, -1.0)
-            # SAME_CATEGORY_BONUS still nudges ranking within a broader tier so an
-            # exact-category target wins ties over a merely coarse-group one.
-            score = tier_sims + SAME_CATEGORY_BONUS * same_cat_mask
-            score = np.where(mask, score, -np.inf)
+            # Among the already-eligible candidates, SAME_CATEGORY_BONUS only
+            # orders ties/ranking so an exact-category target wins over a merely
+            # coarse-group one; it is applied after the threshold gate.
+            score = np.where(eligible, sims + SAME_CATEGORY_BONUS * same_cat_mask, -np.inf)
             best = int(score.argmax())
-            if sims[best] >= SIM_THRESHOLD:
-                target = self._row_dict(int(cand[best]))
-                before = CO2_PROXY[src["effective_grade"]]
-                return {"from": self._row_dict(idx), "to": target,
-                        "similarity": round(float(sims[best]), 3),
-                        "co2_saved": round(before - target["co2e_kg"], 2)}
+            target = self._row_dict(int(cand[best]))
+            before = CO2_PROXY[src["effective_grade"]]
+            return {"from": self._row_dict(idx), "to": target,
+                    "similarity": round(float(sims[best]), 3),
+                    "co2_saved": round(before - target["co2e_kg"], 2)}
         # Even the global tier has no match above threshold - stay honest, no swap.
         return None
 

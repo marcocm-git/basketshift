@@ -166,6 +166,44 @@ def test_swap_prefers_same_category_when_available(bs):
     assert violations == [], f"tiering broken, same-category target ignored: {violations[:5]}"
 
 
+def test_above_threshold_candidate_is_never_skipped_by_bonus(bs):
+    """Regression guard for the bonus-before-threshold defect: the
+    SAME_CATEGORY_BONUS must only ORDER already-eligible (raw cosine >=
+    SIM_THRESHOLD) candidates, never pull a sub-threshold one past the gate
+    and so abandon a tier that does hold a real a/b match.
+
+    Independently of best_swap, for every swappable product we compute whether
+    ANY real a/b candidate clears the threshold anywhere; if one does, best_swap
+    must return a swap (not None). Under the old ranker this failed for ~34
+    products (Philadelphia, Emmental, Burrata, mozzarellas, kefir...)."""
+    good = bs.df["ecoscore_grade"].isin(GOOD_GRADES).values
+    all_good = np.where(good)[0]
+    checked = 0
+    missed = []
+    for code in _swappable_codes(bs):
+        idx = bs.code_to_idx[code]
+        cand = all_good[all_good != idx]
+        if len(cand) == 0:
+            continue
+        sims = cosine_similarity(bs.matrix[idx], bs.matrix[cand]).ravel()
+        if not bool((sims >= SIM_THRESHOLD).any()):
+            continue  # genuinely unmatched (e.g. mantequilla, chorizo) - None is correct
+        checked += 1
+        swap = bs.best_swap(code)
+        if swap is None:
+            missed.append(bs.product(code)["product_name"])
+            continue
+        # the returned similarity is the RAW cosine and clears the threshold
+        assert swap["similarity"] >= SIM_THRESHOLD
+        assert swap["to"]["predicted"] is False
+        assert swap["to"]["ecoscore_grade"] in GOOD_GRADES
+    assert checked > 100, "expected many products with an above-threshold target"
+    assert missed == [], (
+        "best_swap returned None despite an above-threshold real a/b target "
+        f"({len(missed)} products, e.g. {missed[:5]})"
+    )
+
+
 def test_meat_dairy_swaps_stay_in_coarse_group(bs):
     """Representative meat/dairy items must swap within their same or coarse
     food group (never to a dessert / bread / snack) whenever a swap is found.
