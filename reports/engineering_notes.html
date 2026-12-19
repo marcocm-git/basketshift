@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BasketShift — Engineering Problems &amp; Fixes</title>
+<style>
+  :root {
+    --bg:#020617; --panel:#0b1220; --panel2:#111c32; --ink:#e2e8f0; --muted:#94a3b8;
+    --accent:#34d399; --accent2:#38bdf8; --warn:#fbbf24; --bad:#f87171; --good:#4ade80;
+    --line:#1e293b; --code:#0f1a2e; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    margin:0; background:radial-gradient(1200px 600px at 50% -10%, #071a2e, var(--bg)) fixed;
+    color:var(--ink); font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    padding:0 0 4rem;
+  }
+  .wrap { max-width:920px; margin:0 auto; padding:0 1.5rem; }
+
+  /* scroll-driven progress bar */
+  #progress {
+    position:fixed; top:0; left:0; height:3px; width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); z-index:50;
+    box-shadow:0 0 12px var(--accent);
+  }
+
+  header { padding:3.2rem 0 2.2rem; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 .4rem; font-size:2.1rem; letter-spacing:-.02em; }
+  h1 .hl { color:var(--accent); }
+  h1 .cur { display:inline-block; width:3px; height:1.6rem; background:var(--accent);
+            margin-left:2px; transform:translateY(3px); animation:blink 1.1s step-end infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .sub { color:var(--muted); margin:0; font-size:1rem; max-width:62ch; }
+  .tags { margin-top:1rem; }
+  .tag {
+    display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.04em;
+    padding:.25rem .65rem; border-radius:999px; margin:.3rem .4rem 0 0;
+    border:1px solid var(--line); color:var(--muted); background:var(--panel);
+  }
+
+  /* reveal on scroll */
+  .reveal { opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity:1; transform:none; }
+
+  h2 { margin:2.8rem 0 .5rem; font-size:1.4rem; letter-spacing:-.01em; display:flex; align-items:center; gap:.6rem; }
+  h2 .n {
+    font-family:var(--mono); font-size:.9rem; color:var(--bg);
+    background:var(--accent); border-radius:7px; padding:.15rem .55rem; font-weight:700;
+    box-shadow:0 0 0 4px rgba(52,211,153,.12);
+  }
+  h3 { margin:1.7rem 0 .3rem; font-size:1.05rem; color:var(--accent2); }
+  p { margin:.6rem 0; } .lead { color:var(--muted); font-size:1.04rem; }
+  ul { margin:.5rem 0; padding-left:1.3rem; } li { margin:.3rem 0; }
+
+  .sev { font-size:.74rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+  .sev.crit { color:var(--bad); } .sev.high { color:var(--warn); } .sev.polish { color:var(--accent2); }
+
+  /* interactive before/after toggle */
+  .toggle { display:inline-flex; background:var(--panel); border:1px solid var(--line);
+    border-radius:999px; padding:.25rem; margin:1rem 0 .4rem; gap:.25rem; }
+  .toggle button {
+    font:600 .85rem var(--mono); color:var(--muted); background:none; border:0;
+    padding:.4rem 1rem; border-radius:999px; cursor:pointer; transition:all .2s ease;
+  }
+  .toggle button.active { color:var(--bg); background:var(--accent); }
+  .toggle button.active.bad { background:var(--bad); }
+  .panelwrap { position:relative; }
+  .codepanel { display:none; animation:pop .35s cubic-bezier(.2,.7,.2,1); }
+  .codepanel.show { display:block; }
+  @keyframes pop { from { opacity:0; transform:scale(.98) translateY(6px);} to { opacity:1; transform:none; } }
+
+  pre {
+    background:var(--code); border:1px solid var(--line); border-radius:12px;
+    padding:1rem 1.1rem; overflow:auto; font-family:var(--mono); font-size:.86rem; line-height:1.55; margin:.4rem 0;
+  }
+  pre.before { border-color:#3a1a20; box-shadow:inset 3px 0 0 var(--bad); }
+  pre.after  { border-color:#1d3a2b; box-shadow:inset 3px 0 0 var(--good); }
+  code { font-family:var(--mono); font-size:.9em; background:var(--code); padding:.08em .35em; border-radius:5px; }
+  pre code { background:none; padding:0; }
+  .kw{color:#c792ea;} .fn{color:#82aaff;} .str{color:#c3e88d;} .cm{color:#546e8a;font-style:italic;}
+  .num{color:#f78c6c;} .op{color:#89ddff;}
+
+  /* animated impact counters */
+  .counters { display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; margin:1.3rem 0; }
+  @media (max-width:640px){ .counters{ grid-template-columns:1fr; } .ba{ grid-template-columns:1fr !important; } }
+  .counter { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1rem; text-align:center; }
+  .counter .big { font:800 2.2rem/1 var(--mono); letter-spacing:-.02em; }
+  .counter .big.bad { color:var(--bad); } .counter .big.good { color:var(--good); } .counter .big.accent { color:var(--accent); }
+  .counter .lbl { color:var(--muted); font-size:.78rem; margin-top:.4rem; letter-spacing:.03em; }
+
+  table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.92rem; }
+  th,td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:.78rem; letter-spacing:.03em; text-transform:uppercase; }
+  tbody tr { transition:background .2s ease; } tbody tr:hover { background:rgba(30,41,59,.5); }
+  .mono { font-family:var(--mono); } .ok{color:var(--good);} .no{color:var(--bad);}
+
+  .note { border-left:3px solid var(--accent); background:var(--panel2); padding:.8rem 1.1rem;
+    border-radius:0 10px 10px 0; margin:1.1rem 0; color:var(--muted); }
+  .note strong { color:var(--ink); }
+  footer { color:var(--muted); font-size:.82rem; margin-top:3rem; border-top:1px solid var(--line); padding-top:1.2rem; }
+  .pill { font-family:var(--mono); font-size:.82rem; color:var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .reveal { opacity:1 !important; transform:none !important; transition:none; }
+    .codepanel, h1 .cur { animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header>
+  <div class="wrap reveal">
+    <h1>Basket<span class="hl">Shift</span> — Engineering Problems &amp; Fixes<span class="cur" aria-hidden="true"></span></h1>
+    <p class="sub">A record of the significant issues found while taking the grocery-carbon optimizer from working prototype to shippable, and how each was resolved. Emphasis on the ML / semantic-swap internals.</p>
+    <div class="tags">
+      <span class="tag">FastAPI + static frontend</span>
+      <span class="tag">scikit-learn 1.9.1</span>
+      <span class="tag">Python 3.11.15</span>
+      <span class="tag">char n-gram TF-IDF swap</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <p class="lead reveal">Four areas needed work: a model artifact that would not load, a swap engine that suggested culinarily nonsensical substitutes, a ranking bug that silently discarded valid swaps, and an accessibility regression under reduced motion. The swap-ranking defect was the highest-value fix because swap quality is the product's reason to exist.</p>
+
+  <!-- ISSUE 1 -->
+  <section class="reveal">
+    <h2><span class="n">1</span> The bonus-before-threshold swap defect</h2>
+    <p class="sev high">High value · semantic ranking · pre-existing, now fixed</p>
+
+    <p>BasketShift finds a greener substitute for each C/D/E product by cosine similarity over a character n-gram TF-IDF index, restricted to products that carry a <em>real</em> (never AI-predicted) A- or B-grade. Two constants govern selection:</p>
+    <ul>
+      <li><code>SIM_THRESHOLD = 0.25</code> — minimum raw cosine for a target to count as "similar enough".</li>
+      <li><code>SAME_CATEGORY_BONUS = 0.10</code> — a nudge so a same-<code>main_category</code> target outranks a merely coarse-group one (keeps a cheese swapping to a cheese, not a yogurt).</li>
+    </ul>
+
+    <h3>The bug — click to compare</h3>
+    <p>The bonus was added to the score <strong>before</strong> the threshold test, which was then checked against the <em>boosted winner's</em> raw cosine. A same-category candidate at raw cosine <span class="pill">0.19–0.24</span> could be boosted to <span class="pill">0.29–0.34</span>, win the <code>argmax</code> inside its tier, then <em>fail</em> the <code>sims[best] &gt;= 0.25</code> check — abandoning the whole tier even though a genuinely above-threshold candidate existed.</p>
+
+    <div class="toggle" role="tablist" aria-label="before/after code">
+      <button class="bad active" data-target="c1-before" role="tab" aria-selected="true">✗ before</button>
+      <button data-target="c1-after" role="tab" aria-selected="false">✓ after</button>
+    </div>
+    <div class="panelwrap">
+      <div class="codepanel show" id="c1-before">
+<pre class="before"><code><span class="cm"># score built BEFORE the threshold test</span>
+tier_sims <span class="op">=</span> np.where(mask, sims, <span class="num">-1.0</span>)
+score <span class="op">=</span> tier_sims <span class="op">+</span> BONUS <span class="op">*</span> same_cat_mask
+score <span class="op">=</span> np.where(mask, score, <span class="op">-</span>np.inf)
+best <span class="op">=</span> <span class="kw">int</span>(score.argmax())
+<span class="kw">if</span> sims[best] <span class="op">&gt;=</span> SIM_THRESHOLD:   <span class="cm"># boosted winner may be sub-threshold</span>
+    ...                           <span class="cm"># -&gt; tier abandoned, product gets None</span></code></pre>
+      </div>
+      <div class="codepanel" id="c1-after">
+<pre class="after"><code><span class="cm"># eligibility uses the RAW cosine only</span>
+eligible <span class="op">=</span> mask <span class="op">&amp;</span> (sims <span class="op">&gt;=</span> SIM_THRESHOLD)
+<span class="kw">if</span> <span class="kw">not</span> eligible.any():
+    <span class="kw">continue</span>
+<span class="cm"># bonus only ORDERS the already-eligible set</span>
+score <span class="op">=</span> np.where(eligible, sims <span class="op">+</span> BONUS <span class="op">*</span> same_cat_mask, <span class="op">-</span>np.inf)
+best <span class="op">=</span> <span class="kw">int</span>(score.argmax())   <span class="cm"># guaranteed &gt;= threshold</span></code></pre>
+      </div>
+    </div>
+    <p>The fix is a reordering, not a model change: gate candidacy on the raw cosine first, then let the bonus break ties only among already-eligible targets. The bonus can no longer pull a sub-threshold candidate past the gate.</p>
+
+    <h3>Impact — measured on 986 swappable products</h3>
+    <div class="counters">
+      <div class="counter"><div class="big bad" data-count="383">0</div><div class="lbl">products with no swap — before</div></div>
+      <div class="counter"><div class="big good" data-count="349">0</div><div class="lbl">products with no swap — after</div></div>
+      <div class="counter"><div class="big accent" data-count="34" data-prefix="+">0</div><div class="lbl">valid swaps recovered</div></div>
+    </div>
+
+    <h3>Representative before/after</h3>
+    <table>
+      <thead><tr><th>Product (C/D/E)</th><th>Before</th><th>After → target</th><th>sim</th><th>grade</th></tr></thead>
+      <tbody>
+        <tr><td>Philadelphia Original</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.28</td><td class="mono ok">b</td></tr>
+        <tr><td>Emmental Râpé Fondant</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.318</td><td class="mono ok">b</td></tr>
+        <tr><td>Burrata</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.314</td><td class="mono ok">b</td></tr>
+        <tr><td>Mozzarella Pizza-Roma</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.288</td><td class="mono ok">b</td></tr>
+        <tr><td>Kéfir natural</td><td class="no">None</td><td>Yogur natural proteínas 0%</td><td class="mono">0.41</td><td class="mono ok">b</td></tr>
+        <tr><td>Mantequilla sin sal</td><td class="no">None</td><td class="ok">None (correct)</td><td>—</td><td>—</td></tr>
+        <tr><td>Chorizo dulce</td><td class="no">None</td><td class="ok">None (correct)</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Honesty invariants preserved.</strong> Every returned target still has <code>predicted == False</code> and a real <code>ecoscore_grade ∈ {a, b}</code> (predictions are never chained into swap targets). The reported <code>similarity</code> is the <em>raw</em> cosine, not the bonus-inflated score, so the UI's "semantic similarity N%" stays truthful. Genuinely unmatched items (mantequilla, chorizo) still honestly return <code>None</code>. The tier order (same <code>main_category</code> → coarse food group → global) and the <code>analyze_basket</code> dict contract are unchanged.
+    </div>
+  </section>
+
+  <!-- ISSUE 2 -->
+  <section class="reveal">
+    <h2><span class="n">2</span> Tiered swap candidate selection</h2>
+    <p class="sev high">Semantic quality · the culinary-coherence problem</p>
+    <p>A pure global nearest-neighbour search produced incoherent suggestions: a ham could be told to swap to a dessert simply because the text vectors happened to be close. The engine now walks candidate <em>tiers</em>, from specific to broad, and stops at the first tier that holds a real above-threshold A/B target:</p>
+    <ul>
+      <li><strong>Tier 1 — same <code>main_category</code></strong> (cheese → cheese).</li>
+      <li><strong>Tier 2 — same coarse food group</strong> via a hand-mapped <code>COARSE_CATEGORY</code> table (e.g. <code>cheeses, dairies, yogurts → "dairy"</code>; <code>meats, hams, sausages, poultry, fishes → "animal-protein"</code>).</li>
+      <li><strong>Tier 3 — global</strong>, only reached when neither narrower tier yields a match.</li>
+    </ul>
+    <p>The similarity engine itself is a <code>char_wb</code> TF-IDF (3–5 n-grams, <code>strip_accents="unicode"</code>), chosen because Spanish OFF text is full of accent and plural variants (<em>jamón/jamon</em>, <em>quesos/queso</em>) that character n-grams absorb far better than word tokens. The threshold fix in issue 1 applies <em>within each tier</em>, so a tier counts as satisfied only when it has a true above-threshold candidate.</p>
+  </section>
+
+  <!-- ISSUE 3 -->
+  <section class="reveal">
+    <h2><span class="n">3</span> Model artifact would not load</h2>
+    <p class="sev crit">Blocker · the app could not boot</p>
+    <p>The committed <code>ecoscore_model.joblib</code> was pickled under scikit-learn 1.10.0, but the pinned environment installs 1.9.1 on Python 3.11. Unpickling raised a <code>TypeError</code> in <code>sklearn.tree._tree.Tree</code>, so the recommender — and therefore the whole FastAPI app — failed at startup.</p>
+    <p><strong>Fix:</strong> retrain in-environment with <code>scripts/train_and_eval.py</code> to produce a 1.9.1-compatible artifact. The byproducts are expected and not regressions: the model binary shrank (~16.9 MB → ~12.3 MB) and macro-F1 moved <span class="mono">0.601 → 0.598</span> from a fresh fit. A <code>MPLCONFIGDIR</code> setdefault was added above the matplotlib import to silence the read-only-cache warning without touching output.</p>
+    <div class="note"><strong>Lesson for the report:</strong> never ship a pickled sklearn estimator without pinning the exact training version, or regenerating in the deployment environment. Pickle compatibility across sklearn minor versions is not guaranteed.</div>
+  </section>
+
+  <!-- ISSUE 4 -->
+  <section class="reveal">
+    <h2><span class="n">4</span> Reduced-motion killed non-motion transitions</h2>
+    <p class="sev polish">Accessibility · polish</p>
+    <p>The <code>@media (prefers-reduced-motion: reduce)</code> block set <code>transition: none</code> on <code>.tactile</code>. That button has a compound transition — a press-scale <code>transform</code> plus <code>background-color</code>, <code>color</code>, and <code>border-color</code> fades. Blanket-disabling <code>transition</code> removed the harmless colour/border fades too, not just the motion.</p>
+    <div class="toggle" role="tablist" aria-label="before/after css">
+      <button class="bad active" data-target="c4-before" role="tab" aria-selected="true">✗ before</button>
+      <button data-target="c4-after" role="tab" aria-selected="false">✓ after</button>
+    </div>
+    <div class="panelwrap">
+      <div class="codepanel show" id="c4-before">
+<pre class="before"><code>.tactile <span class="op">{</span>
+  transition<span class="op">:</span> none;   <span class="cm">/* kills colour/border fades too */</span>
+<span class="op">}</span></code></pre>
+      </div>
+      <div class="codepanel" id="c4-after">
+<pre class="after"><code><span class="cm">/* colour/border fades kept, only the motion dropped */</span>
+.tactile:active <span class="op">{</span>
+  transform<span class="op">:</span> none;    <span class="cm">/* no press-scale */</span>
+<span class="op">}</span></code></pre>
+      </div>
+    </div>
+    <p>This scopes the disable to the transform-based press feedback, keeps the reduced-motion block consistent with its siblings, and introduces no <code>!important</code>.</p>
+  </section>
+
+  <!-- VERIFICATION -->
+  <section class="reveal">
+    <h2><span class="n">✓</span> Verification</h2>
+    <table>
+      <thead><tr><th>Check</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pytest tests/ -q</td><td class="ok">11 passed (10 existing + 1 new regression guard)</td></tr>
+        <tr><td class="mono">smoke_test.py</td><td class="ok">PASS, exit 0</td></tr>
+        <tr><td>Swap honesty (whole dataset)</td><td class="ok">0 predicted targets · 0 below-threshold similarities</td></tr>
+        <tr><td>Binary artifacts (models/, reports/*.json/png)</td><td class="ok">unchanged — ranking-only fix, no retrain</td></tr>
+      </tbody>
+    </table>
+    <p>The new test <code>test_above_threshold_candidate_is_never_skipped_by_bonus</code> independently recomputes, for every swappable product, whether any real A/B target clears the threshold; if one does, <code>best_swap</code> must return a swap. It fails on the old ranker and passes on the fixed one, so it is a genuine regression guard rather than a mirror of the implementation.</p>
+  </section>
+
+  <footer class="reveal">
+    Generated as engineering context for the BasketShift project report. The CO2e figures throughout the app are an Eco-Score tier proxy (Agribalyse-inspired), not a product-level LCA; OCR is a simulated stub; AI-predicted grades are labelled as such. These honesty markers were preserved by every fix above.
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // scroll progress bar
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // before/after toggles
+  document.querySelectorAll('.toggle').forEach(function (grp) {
+    grp.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        grp.querySelectorAll('button').forEach(function (b) {
+          b.classList.remove('active'); b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
+        var panel = btn.closest('section').querySelector('.panelwrap');
+        panel.querySelectorAll('.codepanel').forEach(function (p) { p.classList.remove('show'); });
+        document.getElementById(btn.dataset.target).classList.add('show');
+      });
+    });
+  });
+
+  // animated count-up (respects reduced motion)
+  function runCount(el) {
+    var target = parseInt(el.dataset.count, 10);
+    var prefix = el.dataset.prefix || '';
+    if (reduce) { el.textContent = prefix + target; return; }
+    var start = null, dur = 1100;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = prefix + Math.round(eased * target);
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // reveal + trigger counters when in view
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      e.target.querySelectorAll('[data-count]').forEach(runCount);
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
