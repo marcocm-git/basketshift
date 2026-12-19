@@ -204,12 +204,13 @@
   .flow-hint { width:min(250px,100%); min-height:42px; margin:10px auto 0; padding:8px 11px; border:1px solid #e8e2dc; border-radius:14px; background:rgba(255,255,255,.72); color:#69635f; font-size:11px; line-height:1.25; }
   .flow-node.is-current .flow-hint { display:none; }
   .flow-connector { position:absolute; top:18px; z-index:0; width:33.333333%; height:38px; margin:0; }
+  .flow-connector-plane { --flow-travel-duration:.65s; }
+  .flow-connector-bike { --flow-travel-duration:.75s; }
   #flow-connector-impact { left:calc(16.666667% + 19px); width:calc(33.333333% - 38px); }
   #flow-connector-shopping { left:calc(50% + 19px); width:calc(33.333333% - 38px); }
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
-  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path .4s var(--ease-out-quart); }
-  .flow-connector-plane.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 1.5s linear; }
-  .flow-connector-bike.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 2.1s linear; }
+  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path var(--flow-travel-duration,.65s) linear; }
+  .flow-connector.is-preview .flow-progress, .flow-connector.is-traveling .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
   .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
   .flow-connector-bike .flow-traveler { top:-11px; width:34px; height:34px; }
@@ -217,12 +218,10 @@
   .flow-traveler img { display:block; width:100%; height:100%; object-fit:contain; color:var(--ink); opacity:.62; }
   .flow-cloud { position:absolute; left:50%; top:-34px; width:22px; height:14px; color:#aaa39b; opacity:0; transform:translateX(-50%); }
   .flow-cloud svg { display:block; width:100%; height:100%; }
-  .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift 1.5s ease-out both; }
+  .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift var(--flow-travel-duration) ease-out both; }
   .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
-  .flow-connector-plane.is-preview .flow-traveler { animation:plane-flight 1.65s cubic-bezier(.45,.05,.55,.95) both; }
-  .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll 2.25s cubic-bezier(.4,.05,.25,1) both; }
-  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight 1.5s cubic-bezier(.45,.05,.55,.95) both; }
-  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll 2.1s cubic-bezier(.4,.05,.25,1) both; }
+  .flow-connector-plane.is-preview .flow-traveler, .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight var(--flow-travel-duration) cubic-bezier(.45,.05,.55,.95) both; }
+  .flow-connector-bike.is-preview .flow-traveler, .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll var(--flow-travel-duration) cubic-bezier(.4,.05,.25,1) both; }
   @keyframes plane-flight {
     0% { left:0; top:-2px; transform:translateX(-50%) rotate(-22deg); animation-timing-function:linear; }
     10% { left:10%; top:-11px; transform:translateX(-50%) rotate(-18deg); animation-timing-function:linear; }
@@ -541,6 +540,7 @@ function showToast(msg, icon = 'fa-circle-check') {
 // ---------- Journey stepper ----------
 const FLOW_ORDER = ['basket', 'impact', 'shopping'];
 let flowTransitionId = 0;
+const flowCompletedTransitions = new Set();
 function renderFlowStep() {
   const activeIndex = FLOW_ORDER.indexOf(state.flowStep);
   document.querySelectorAll('[data-flow-node]').forEach(node => {
@@ -592,11 +592,18 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
   if (animate && !reduceMotion && targetIndex > currentIndex) {
     for (let index = currentIndex; index < targetIndex; index++) {
       const connector = connectors[index];
+      if (flowCompletedTransitions.has(index) || index < targetIndex - 1) {
+        connector.classList.add('is-complete');
+        flowCompletedTransitions.add(index);
+        continue;
+      }
       connector.classList.add('is-traveling');
-      await new Promise(resolve => setTimeout(resolve, index === 0 ? 1500 : 2100));
+      const duration = Number.parseFloat(getComputedStyle(connector).getPropertyValue('--flow-travel-duration')) * 1000;
+      await new Promise(resolve => setTimeout(resolve, duration));
       if (runId !== flowTransitionId) return false;
       connector.classList.remove('is-traveling');
       connector.classList.add('is-complete');
+      flowCompletedTransitions.add(index);
     }
   }
   if (runId !== flowTransitionId) return false;
