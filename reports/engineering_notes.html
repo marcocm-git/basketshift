@@ -118,16 +118,16 @@
     <p class="sub">A record of the significant issues found while taking the grocery-carbon optimizer from working prototype to shippable, and how each was resolved. Emphasis on the ML / semantic-swap internals.</p>
     <div class="tags">
       <span class="tag">FastAPI + static frontend</span>
-      <span class="tag">scikit-learn 1.9.1</span>
-      <span class="tag">Python 3.11.15</span>
-      <span class="tag">char n-gram TF-IDF swap</span>
+      <span class="tag">scikit-learn 1.10.0</span>
+      <span class="tag">Python 3.14.2</span>
+      <span class="tag">OFF worldwide A/B target pool</span>
     </div>
   </div>
 </header>
 
 <main class="wrap">
 
-  <p class="lead reveal">Four areas needed work: a model artifact that would not load, a swap engine that suggested culinarily nonsensical substitutes, a ranking bug that silently discarded valid swaps, and an accessibility regression under reduced motion. The swap-ranking defect was the highest-value fix because swap quality is the product's reason to exist.</p>
+  <p class="lead reveal">The engineering story spans model-artifact compatibility, ranking correctness, accessibility, and—most importantly—how a small local catalog and broad food taxonomy produced bad recommendations. We expanded the target data and added a stricter eligibility gate rather than trying to disguise the problem with a similarity-score tweak.</p>
 
   <!-- ISSUE 1 -->
   <section class="reveal">
@@ -171,8 +171,8 @@ best <span class="op">=</span> <span class="kw">int</span>(score.argmax())   <sp
 
     <h3>Impact — measured on 986 swappable products</h3>
     <div class="counters">
-      <div class="counter"><div class="big bad" data-count="383">0</div><div class="lbl">products with no swap — before</div></div>
-      <div class="counter"><div class="big good" data-count="349">0</div><div class="lbl">products with no swap — after</div></div>
+      <div class="counter"><div class="big bad" data-count="383">0</div><div class="lbl">no-swap count — before ranking fix</div></div>
+      <div class="counter"><div class="big good" data-count="349">0</div><div class="lbl">no-swap count — after ranking fix</div></div>
       <div class="counter"><div class="big accent" data-count="34" data-prefix="+">0</div><div class="lbl">valid swaps recovered</div></div>
     </div>
 
@@ -185,35 +185,39 @@ best <span class="op">=</span> <span class="kw">int</span>(score.argmax())   <sp
         <tr><td>Burrata</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.314</td><td class="mono ok">b</td></tr>
         <tr><td>Mozzarella Pizza-Roma</td><td class="no">None</td><td>Caprice des Dieux</td><td class="mono">0.288</td><td class="mono ok">b</td></tr>
         <tr><td>Kéfir natural</td><td class="no">None</td><td>Yogur natural proteínas 0%</td><td class="mono">0.41</td><td class="mono ok">b</td></tr>
-        <tr><td>Mantequilla sin sal</td><td class="no">None</td><td class="ok">None (correct)</td><td>—</td><td>—</td></tr>
+        <tr><td>Mantequilla sin sal</td><td class="no">None</td><td class="ok">None in the earlier Spain-only snapshot</td><td>—</td><td>—</td></tr>
         <tr><td>Chorizo dulce</td><td class="no">None</td><td class="ok">None (correct)</td><td>—</td><td>—</td></tr>
       </tbody>
     </table>
 
     <div class="note">
-      <strong>Honesty invariants preserved.</strong> Every returned target still has <code>predicted == False</code> and a real <code>ecoscore_grade ∈ {a, b}</code> (predictions are never chained into swap targets). The reported <code>similarity</code> is the <em>raw</em> cosine, not the bonus-inflated score, so the UI's "semantic similarity N%" stays truthful. Genuinely unmatched items (mantequilla, chorizo) still honestly return <code>None</code>. The tier order (same <code>main_category</code> → coarse food group → global) and the <code>analyze_basket</code> dict contract are unchanged.
+      <strong>Honesty invariants preserved.</strong> Every returned target has <code>predicted == False</code> and a real <code>ecoscore_grade ∈ {a, b}</code>; predictions are never chained into swap targets. The reported <code>similarity</code> is raw cosine, not a bonus-inflated score. This table records the earlier Spain-only pool and the historical ranking fix; worldwide coverage and the stricter taxonomy gate later changed the butter result, as described in issue 2. There is no unrestricted global fallback.
     </div>
   </section>
 
   <!-- ISSUE 2 -->
   <section class="reveal">
-    <h2><span class="n">2</span> Tiered swap candidate selection</h2>
+    <h2><span class="n">2</span> Global data &amp; taxonomy eligibility</h2>
     <p class="sev high">Semantic quality · the culinary-coherence problem</p>
-    <p>A pure global nearest-neighbour search produced incoherent suggestions: a ham could be told to swap to a dessert simply because the text vectors happened to be close. The engine now walks candidate <em>tiers</em>, from specific to broad, and stops at the first tier that holds a real above-threshold A/B target:</p>
+    <p>The original tier description was superseded: a shared <code>main_category</code> or broad food-family label is <strong>not</strong> proof of substitutability, and there is no unrestricted global fallback. The real demo failures were jamón → pâté and chocolate biscuits → savoury crackers.</p>
+    <p>The initial Spain catalog had only 1,470 products. Rather than scrape search pages or mistake brand for retailer availability, we streamed the official Open Food Facts worldwide export: 4,973,947 rows scanned; 408,546 categorized, real A/B target rows retained; 408,208 unique additions after barcode deduplication.</p>
     <ul>
-      <li><strong>Tier 1 — same <code>main_category</code></strong> (cheese → cheese).</li>
-      <li><strong>Tier 2 — same coarse food group</strong> via a hand-mapped <code>COARSE_CATEGORY</code> table (e.g. <code>cheeses, dairies, yogurts → "dairy"</code>; <code>meats, hams, sausages, poultry, fishes → "animal-protein"</code>).</li>
-      <li><strong>Tier 3 — global</strong>, only reached when neither narrower tier yields a match.</li>
+      <li>Search and basket inputs remain Spain source products; worldwide records only broaden greener targets.</li>
+      <li>Only actual A/B Eco-Score records qualify as targets; predictions are never chained into recommendations.</li>
+      <li>Compatibility requires a specific shared English OFF product-type taxonomy ID. Broad ancestor tags and same <code>main_category</code> alone are insufficient.</li>
+      <li>Sweet/savoury snack conflicts and non-food products are rejected, and cross-category matches are limited to known compatible food families. No generic/global fallback exists.</li>
+      <li>Raw cosine must clear 0.25 before ranking; the same-category bonus only orders eligible products. A cached sparse float32 TF-IDF matrix makes the larger pool practical.</li>
     </ul>
-    <p>The similarity engine itself is a <code>char_wb</code> TF-IDF (3–5 n-grams, <code>strip_accents="unicode"</code>), chosen because Spanish OFF text is full of accent and plural variants (<em>jamón/jamon</em>, <em>quesos/queso</em>) that character n-grams absorb far better than word tokens. The threshold fix in issue 1 applies <em>within each tier</em>, so a tier counts as satisfied only when it has a true above-threshold candidate.</p>
+    <p>The <code>char_wb</code> n-gram model remains useful for names, plurals, accents and multilingual product text, but it has a narrower role: ranking products only after structural food compatibility passes.</p>
+    <div class="note"><strong>Verified examples after the change:</strong> ham now returns another ham (the current live check returned Serranoschinken), not pâté; Príncipe chocolate biscuits return chocolate cookies, not savoury crackers. A butter/spread example gets a dairy/spread-type option when a compatible real A/B product clears the gate. If no good target exists, no swap is the correct result.</div>
   </section>
 
   <!-- ISSUE 3 -->
   <section class="reveal">
     <h2><span class="n">3</span> Model artifact would not load</h2>
     <p class="sev crit">Blocker · the app could not boot</p>
-    <p>The committed <code>ecoscore_model.joblib</code> was pickled under scikit-learn 1.10.0, but the pinned environment installs 1.9.1 on Python 3.11. Unpickling raised a <code>TypeError</code> in <code>sklearn.tree._tree.Tree</code>, so the recommender — and therefore the whole FastAPI app — failed at startup.</p>
-    <p><strong>Fix:</strong> retrain in-environment with <code>scripts/train_and_eval.py</code> to produce a 1.9.1-compatible artifact. The byproducts are expected and not regressions: the model binary shrank (~16.9 MB → ~12.3 MB) and macro-F1 moved <span class="mono">0.601 → 0.598</span> from a fresh fit. A <code>MPLCONFIGDIR</code> setdefault was added above the matplotlib import to silence the read-only-cache warning without touching output.</p>
+    <p>A scikit-learn tree artifact trained under 1.10.0 failed to unpickle under 1.9.1, so the recommender—and therefore FastAPI—could not start. Pickle compatibility across scikit-learn versions is not guaranteed.</p>
+    <p><strong>Fix and current state:</strong> regenerate the model using <code>scripts/train_and_eval.py</code> in the selected environment. The current working environment is Python 3.14.2 / scikit-learn 1.10.0; held-out macro-F1 is 0.592 (baseline 0.436). Keep training/runtime versions aligned and record them with each model artifact.</p>
     <div class="note"><strong>Lesson for the report:</strong> never ship a pickled sklearn estimator without pinning the exact training version, or regenerating in the deployment environment. Pickle compatibility across sklearn minor versions is not guaranteed.</div>
   </section>
 
@@ -242,19 +246,34 @@ best <span class="op">=</span> <span class="kw">int</span>(score.argmax())   <sp
     <p>This scopes the disable to the transform-based press feedback, keeps the reduced-motion block consistent with its siblings, and introduces no <code>!important</code>.</p>
   </section>
 
+  <!-- AI / DATA / PRODUCT DECISIONS -->
+  <section class="reveal">
+    <h2><span class="n">5</span> AI, data &amp; product decisions</h2>
+    <p class="sev high">What the system knows, what it estimates, and what is only a demo</p>
+    <h3>Prediction is not source truth</h3>
+    <p>The starting source remains the 1,470-product Spain Open Food Facts sample. A RandomForest estimates a missing Eco-Score from product features; the UI labels a predicted grade, and that prediction is not promoted into the real A/B recommendation target pool. The held-out check is useful for this prototype, not proof of universal grading quality. Baseline accuracy/F1 was 0.466/0.436; RandomForest accuracy/F1 is 0.596/0.592.</p>
+    <h3>Recommendation logic is a constrained retrieval system</h3>
+    <p>The project uses TF-IDF cosine similarity to rank product-name/category text, but does not let the vector score define food equivalence. First, specific taxonomy and family rules establish eligibility; only real A/B targets are considered; then the raw similarity threshold and small same-category ordering bonus choose among eligible products. This division of responsibilities fixed the practical recommendation failures more effectively than simply changing the model or lowering the threshold.</p>
+    <h3>Supermarket splitting is a disclosed simulation</h3>
+    <p>The customer-value prototype covers Mercadona, Caprabo, Lidl, Aldi, DIA, Suma, Soldi, Alcampo and Carrefour. Search filtering applies to Spain source-catalog items. The basket planner reads the final list after applied swaps, optimizes illustrative prices across up to three stores, then reports simulated delivery availability, delivery fee, delivery window and minimum-order shortfall. Offers are deterministic so a demo is repeatable.</p>
+    <div class="note"><strong>Important boundary:</strong> Open Food Facts is not a retailer price/stock feed. There is no live retailer API, postal-code lookup, local delivery-coverage validation, quantity-aware basket pricing, or guarantee that a worldwide target is sold by a Spanish chain. Every price, availability and delivery datum is fake and visibly labeled demo/simulated. The feature demonstrates a future workflow; it does not claim a real saving.</div>
+    <h3>Impact numbers need their own caveat</h3>
+    <p>Eco-Score is mapped to fixed kg-CO₂e tiers as a portfolio-level proxy. It is not a per-product lifecycle assessment, a verified emissions receipt, or a measure of the selected supermarket's logistics. Receipt scanning likewise remains a simulated prebuilt example, not production OCR. These limitations belong in a report or video as part of the learning, not in fine print.</p>
+  </section>
+
   <!-- VERIFICATION -->
   <section class="reveal">
     <h2><span class="n">✓</span> Verification</h2>
     <table>
       <thead><tr><th>Check</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td class="mono">pytest tests/ -q</td><td class="ok">11 passed (10 existing + 1 new regression guard)</td></tr>
-        <tr><td class="mono">smoke_test.py</td><td class="ok">PASS, exit 0</td></tr>
-        <tr><td>Swap honesty (whole dataset)</td><td class="ok">0 predicted targets · 0 below-threshold similarities</td></tr>
-        <tr><td>Binary artifacts (models/, reports/*.json/png)</td><td class="ok">unchanged — ranking-only fix, no retrain</td></tr>
+        <tr><td class="mono">python -m pytest tests/ -q</td><td class="ok">16 passed (12 recommender + 4 retailer allocation tests)</td></tr>
+        <tr><td class="mono">smoke_test.py</td><td class="ok">PASS; 409,678 recommender products loaded</td></tr>
+        <tr><td>Retailer API check</td><td class="ok">9 stores; filtered search and simulated allocation returned successfully</td></tr>
+        <tr><td>Generated artifacts</td><td>Model/report metrics were regenerated; 641 MB swap index stays local and ignored by Git</td></tr>
       </tbody>
     </table>
-    <p>The new test <code>test_above_threshold_candidate_is_never_skipped_by_bonus</code> independently recomputes, for every swappable product, whether any real A/B target clears the threshold; if one does, <code>best_swap</code> must return a swap. It fails on the old ranker and passes on the fixed one, so it is a genuine regression guard rather than a mirror of the implementation.</p>
+    <p>The test <code>test_direct_candidate_above_threshold_is_never_skipped</code> independently checks whether a taxonomy-compatible real A/B candidate clears the raw threshold; when one exists, <code>best_swap</code> must return a valid swap. This is a regression guard, not a mirror of the implementation.</p>
   </section>
 
   <footer class="reveal">

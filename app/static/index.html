@@ -7,6 +7,9 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;450;500;600;700&display=swap" rel="stylesheet" />
 <style>
   /* ---- Animation methodology (animations.dev / Emil Kowalski) ----
      ease-out: entering/exiting UI. ease-in-out: on-screen move/morph.
@@ -99,36 +102,163 @@
     .reveal,
     .skeleton::after,
     .co2bar-fill,
-    .kpi-bar-fill {
+    .kpi-bar-fill,
+    #search-shell,
+    #search {
       animation: none;
       transition: none;
     }
     /* .tactile keeps its color/border fades; only the press-scale transform is dropped. */
     .tactile:active { transform: none; }
   }
+
+  /* BasketShift editorial system: warm paper, ink, and quiet green data accents. */
+  :root {
+    --paper: #f3f0ee;
+    --paper-raised: #fcfbfa;
+    --ink: #141413;
+    --muted: #69635f;
+    --line: #ded8d2;
+    --leaf: #39734b;
+    --leaf-soft: #e5eee4;
+    --signal: #cf4500;
+    --orbit: #f37338;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Sofia Sans", Inter, Arial, sans-serif;
+    font-weight: 450;
+    letter-spacing: -.01em;
+  }
+  h1, h2, h3, h4 { letter-spacing: -.035em; font-weight: 500; }
+  .site-header {
+    position: sticky; top: 12px; z-index: 40;
+    width: min(1320px, calc(100% - 32px)); margin: 12px auto 0;
+    padding: 10px 20px; color: var(--ink) !important;
+    background: rgba(255,255,255,.92) !important;
+    border: 1px solid rgba(20,20,19,.07) !important;
+    border-radius: 999px; backdrop-filter: blur(18px);
+    box-shadow: 0 4px 24px rgba(0,0,0,.045);
+  }
+  .header-main { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .brand-lockup { display:flex; align-items:center; gap:11px; min-width:190px; text-decoration:none; color:var(--ink); }
+  .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:#f3f0ee; background:var(--ink); font-size:15px; }
+  .brand-name { display:block; font-size:20px; font-weight:600; letter-spacing:-.065em; line-height:1; }
+  .brand-caption { display:block; margin-top:4px; color:var(--muted); font-size:10px; letter-spacing:.04em; }
+  .site-header nav { display:flex; align-items:center; justify-content:center; gap:6px; padding:0; }
+  .site-header nav button {
+    min-height: 42px; padding: 0 18px; border:0 !important; border-radius:999px;
+    color: #69635f !important; font-size: 14px;
+  }
+  .site-header nav button.tab-active { color: var(--ink) !important; background:#f3f0ee !important; }
+  .header-actions { display:flex; align-items:center; justify-content:flex-end; gap:13px; }
+  .header-status { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:10px; white-space:nowrap; }
+  .status-dot { width:7px; height:7px; border-radius:50%; background:var(--leaf); }
+  .status-dot.simulated { background:var(--orbit); }
+  #search-shell { position:relative; width:46px; height:46px; flex:none; transition:width .24s var(--ease-out-quart); }
+  #search-shell.is-open { width:min(290px, 42vw); }
+  #search-toggle { position:absolute; z-index:2; left:0; top:0; width:46px; height:46px; display:grid; place-items:center; border:1px solid #ded8d2; border-radius:50%; background:#fff; color:var(--ink); cursor:pointer; }
+  #search-shell.is-open #search-toggle { border-color:transparent; background:transparent; }
+  #search { position:absolute; inset:0; width:46px; min-height:46px; padding:0; opacity:0; visibility:hidden; border:1px solid transparent !important; border-radius:999px !important; background:#f8f6f3 !important; color:var(--ink) !important; pointer-events:none; transition:width .24s var(--ease-out-quart), opacity .14s ease, padding .24s ease; }
+  #search-shell.is-open #search { width:100%; padding:0 16px 0 48px; opacity:1; visibility:visible; border-color:#d8d1ca !important; pointer-events:auto; }
+  #search-results { position:absolute; top:calc(100% + 10px); right:0; left:auto; width:min(360px, 86vw); padding:4px; border-radius:20px !important; background:#fff !important; border-color:#e3ddd7 !important; color:var(--ink) !important; box-shadow:0 18px 44px rgba(0,0,0,.12); }
+  .now-card { display:none; }
+  .change-prompt { min-height:88px; display:flex; flex-direction:column; justify-content:center; padding:14px 16px; border:1px dashed #c9c0b8; border-radius:20px; color:#69635f; font-size:13px; }
+  .change-prompt strong { color:var(--ink); font-size:14px; font-weight:600; }
+  .impact-note { display:none; margin-top:14px; padding:13px 15px; border-radius:18px; background:#edf3eb; color:#315d3b; }
+  .impact-note strong { display:block; font-size:22px; letter-spacing:-.04em; }
+  .recipe-card { padding:20px; border:1px solid #e4ded8; border-radius:24px; background:#fff; }
+  .recipe-card .recipe-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:#edf3eb; color:#39734b; }
+  .recipe-card h3 { margin:13px 0 5px; font-size:18px; }
+  .recipe-card p { margin:0; color:#69635f; font-size:13px; line-height:1.45; }
+  .recipe-uses { margin-top:12px; color:#39734b; font-size:11px; font-weight:600; }
+  #btn-more-swaps { min-height:44px; margin-top:12px; padding:0 18px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:#282725; font-size:13px; font-weight:600; }
+  #btn-more-swaps:hover { background:#f3f0ee; }
+  #store-filter { min-height:42px; max-width:210px; padding:0 34px 0 14px; border:1px solid #ded8d2; border-radius:999px; background:#fff; color:var(--ink); font-size:12px; }
+  #btn-plan-stores { min-height:46px; padding:0 18px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font-size:13px; font-weight:600; }
+  #btn-plan-stores:hover { background:#30302d; color:#fff; }
+  #btn-scan, #btn-apply-all, #swaps button:not(.bg-slate-700) { background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important; }
+  #btn-scan:hover, #btn-apply-all:hover, #swaps button:not(.bg-slate-700):hover { background:#30302d !important; color:#fff !important; }
+  #btn-scan:disabled, #btn-apply-all:disabled { opacity:.55; }
+  main { padding-top: 28px !important; }
+  #tab-optimizer { scroll-margin-top:100px; }
+  #tab-benchmark { scroll-margin-top:100px; }
+  .glass { color:var(--ink); background:var(--paper-raised) !important; backdrop-filter:none; border:1px solid rgba(20,20,19,.08) !important; border-radius:32px !important; box-shadow:0 12px 40px rgba(20,20,19,.045); }
+  .glass h2 { font-size:23px; letter-spacing:-.04em; }
+  .receipt { background:repeating-linear-gradient(#fff,#fff 22px,#f2efeb 23px) !important; border:1px dashed #c9c0b8; border-radius:24px !important; box-shadow:inset 0 0 0 8px rgba(255,255,255,.55); }
+  #scanner { height:280px !important; }
+  .text-slate-200, .text-slate-300 { color:#282725 !important; }
+  .text-slate-400 { color:#69635f !important; }
+  .text-slate-500 { color:#807872 !important; }
+  .text-slate-700 { color:#4b4641 !important; }
+  .bg-slate-950, .bg-slate-900, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-900\/50 { background:#f5f2ef !important; }
+  .bg-slate-800, .bg-slate-800\/70, .bg-slate-700 { background:#e9e4df !important; }
+  .border-slate-800, .border-slate-700, .divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color:#e4ded8 !important; }
+  .bg-emerald-400 { background:#141413 !important; }
+  .text-emerald-400, .text-emerald-300 { color:var(--leaf) !important; }
+  .bg-emerald-400\/10, .bg-emerald-400\/15 { background:var(--leaf-soft) !important; }
+  .border-emerald-400, .border-emerald-400\/30, .border-emerald-400\/50 { border-color:#b7cbb4 !important; }
+  .text-amber-300 { color:#a54317 !important; }
+  .bg-amber-400\/15 { background:#fae9dd !important; }
+  .border-amber-400\/30 { border-color:#e5b69d !important; }
+  .text-sky-300 { color:#3860be !important; }
+  .bg-sky-400\/15 { background:#e6edfa !important; }
+  .border-sky-400\/30 { border-color:#c3d0ec !important; }
+  .text-red-400, .text-red-300 { color:#ad382d !important; }
+  .bg-red-400\/15 { background:#f5e5e1 !important; }
+  .grade { border-radius:50%; width:36px; height:36px; flex:none; }
+  #swaps > div { background:#fff !important; border-color:#e2dcd6 !important; border-radius:24px !important; }
+  #swaps > div:has(.applied) { background:#edf3eb !important; border-color:#b7cbb4 !important; }
+  #swaps button, #btn-apply-all { border-radius:999px !important; min-height:44px; padding:0 18px !important; }
+  #btn-scan, #btn-analyze { border-radius:20px !important; min-height:50px; }
+  .sr-item:hover, .sr-item.active { background:#f1eee9 !important; }
+  #dashboard { scroll-margin-top:108px; }
+  #dashboard > div { border-radius:32px !important; }
+  #contrib-list .co2bar-fill { background:linear-gradient(90deg,#39734b,#f37338) !important; }
+  #pareto-note { color:#69635f !important; }
+  footer { margin-top:64px; padding:45px clamp(24px,6vw,90px) 30px !important; color:#eee9e4 !important; background:#141413; border-radius:40px 40px 0 0; max-width:none !important; }
+  #toast { color:var(--ink) !important; background:white !important; }
+  .kpi-bar-fill { background:linear-gradient(90deg,#39734b,#78a45e) !important; }
+  @media (max-width:767px) {
+    .site-header { width:calc(100% - 20px); top:8px; margin-top:8px; padding:8px 12px; border-radius:24px; }
+    .header-main { display:grid; grid-template-columns:1fr auto; gap:10px; }
+    .brand-lockup { min-width:0; }
+    .brand-caption, .header-status { display:none; }
+    .site-header nav { grid-row:2; grid-column:1 / -1; justify-content:flex-start; border-top:1px solid #eee9e4; padding-top:5px; }
+    .site-header nav button { min-height:38px; padding:0 13px; }
+    #search-shell.is-open { width:min(250px, calc(100vw - 210px)); }
+    main { padding-top:24px !important; }
+    .glass { border-radius:26px !important; }
+    #scanner { height:240px !important; }
+    footer { border-radius:28px 28px 0 0; }
+  }
 </style>
 </head>
 <body class="min-h-full text-slate-200 antialiased">
 
-<!-- Header -->
-<header class="sticky top-0 z-20 glass border-x-0 border-t-0">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 flex-wrap">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-emerald-400/15 flex items-center justify-center text-emerald-400 text-xl" aria-hidden="true"><i class="fa-solid fa-basket-shopping"></i></div>
-      <div>
-        <h1 class="text-xl font-extrabold tracking-tight">Basket<span class="text-emerald-400">Shift</span></h1>
-        <p class="text-xs text-slate-400">Pareto grocery carbon optimizer · Open Food Facts Spain</p>
+<!-- Compact app navigation: search expands only when requested. -->
+<header class="site-header">
+  <div class="header-main">
+    <a class="brand-lockup" href="/" aria-label="BasketShift home">
+      <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>
+      <span><span class="brand-name">BasketShift</span><span class="brand-caption">A lighter weekly shop</span></span>
+    </a>
+    <nav role="tablist" aria-label="Views">
+      <button data-tab="optimizer" id="tabbtn-optimizer" role="tab" aria-selected="true" aria-controls="tab-optimizer" class="tab tactile tab-active">Basket</button>
+      <button data-tab="benchmark" id="tabbtn-benchmark" role="tab" aria-selected="false" aria-controls="tab-benchmark" class="tab tactile">Model</button>
+    </nav>
+    <div class="header-actions">
+      <div class="header-status" title="Open Food Facts worldwide lower-impact target catalog"><span class="status-dot" id="dataset-status-dot"></span><span id="dataset-status">Checking global catalog…</span></div>
+      <div class="header-status"><span class="status-dot simulated"></span><span>Receipt demo</span></div>
+      <div id="search-shell">
+        <button id="search-toggle" type="button" aria-label="Open product search" aria-expanded="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+        <input id="search" placeholder="Find a product…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-label="Search Open Food Facts products" />
+        <div id="search-results" role="listbox" aria-label="Search results" class="absolute z-30 mt-1 max-h-72 overflow-auto rounded-lg glass hidden"></div>
       </div>
     </div>
-    <div class="flex items-center gap-2 text-[11px] font-bold flex-wrap">
-      <span class="px-2.5 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30"><i class="fa-solid fa-microchip mr-1" aria-hidden="true"></i>REAL AI ENGINE</span>
-      <span class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30"><i class="fa-solid fa-flask mr-1" aria-hidden="true"></i>SIMULATED OCR</span>
-    </div>
   </div>
-  <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6 text-sm" role="tablist" aria-label="Views">
-    <button data-tab="optimizer" id="tabbtn-optimizer" role="tab" aria-selected="true" aria-controls="tab-optimizer" class="tab tactile tab-active border-b-2 pb-2 font-semibold">Optimizer</button>
-    <button data-tab="benchmark" id="tabbtn-benchmark" role="tab" aria-selected="false" aria-controls="tab-benchmark" class="tab tactile border-b-2 border-transparent pb-2 font-semibold text-slate-400 hv-text">Model Benchmark</button>
-  </nav>
 </header>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -151,21 +281,19 @@
     <button id="btn-scan" class="tactile btn-scan-hov mt-2 w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/20" aria-label="Scan supermarket receipt">
       <i class="fa-solid fa-barcode mr-2" aria-hidden="true"></i>Scan Supermarket Receipt
     </button>
-    <p class="text-[11px] text-slate-500 mt-2">OCR is a deliberate stub: it loads a pre-built receipt mapped to <b>real</b> OFF Spain products. Everything downstream is real AI.</p>
+    <p class="text-[11px] text-slate-500 mt-2">OCR is a deliberate stub: it loads a pre-built receipt mapped to <b>real</b> OFF Spain products. Eco-Score estimates and swap suggestions are marked as estimates; supermarket prices and delivery are simulated.</p>
   </div>
 
   <!-- Basket -->
   <div class="lg:col-span-8 glass rounded-2xl p-5">
     <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
       <h2 class="font-bold"><i class="fa-solid fa-cart-shopping text-emerald-400 mr-2" aria-hidden="true"></i>Your Basket <span id="basket-count" class="text-slate-500 text-sm font-normal"></span></h2>
-      <div class="relative w-full sm:w-80">
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm" aria-hidden="true"></i>
-        <input id="search" placeholder="Search real OFF Spain products…" autocomplete="off"
-               role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-label="Search Open Food Facts Spain products"
-               class="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900/80 border border-slate-700 focus:border-emerald-400 outline-none text-sm" />
-        <div id="search-results" role="listbox" aria-label="Search results" class="absolute z-30 mt-1 w-full max-h-72 overflow-auto rounded-lg glass hidden"></div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <label for="store-filter" class="text-[11px] text-slate-500">Filter search by</label>
+        <select id="store-filter" aria-label="Filter search results by supermarket"><option value="">All supermarkets</option></select>
       </div>
     </div>
+    <p class="text-[10px] text-slate-500 mb-3">Supermarket availability and prices are simulated for this Spain demo—not live offers.</p>
     <div id="basket" class="divide-y divide-slate-800">
       <div class="text-slate-500 text-sm py-10 text-center">Scan a receipt or search to add products.</div>
     </div>
@@ -180,16 +308,20 @@
       <h2 class="font-bold mb-4"><i class="fa-solid fa-smog text-emerald-400 mr-2" aria-hidden="true"></i>Basket Footprint</h2>
       <div class="grid grid-cols-2 gap-3 mb-4">
         <div class="rounded-xl bg-slate-900/70 p-3"><div class="text-[11px] text-slate-400">Before</div><div class="text-2xl font-extrabold"><span id="kpi-before">0</span><span class="text-sm text-slate-400"> kg</span></div></div>
-        <div class="rounded-xl bg-emerald-400/10 p-3"><div class="text-[11px] text-emerald-300">Now</div><div class="text-2xl font-extrabold text-emerald-300"><span id="kpi-now">0</span><span class="text-sm"> kg</span></div></div>
+        <div id="now-card" class="now-card rounded-xl bg-emerald-400/10 p-3"><div class="text-[11px] text-emerald-300">Now · after your swaps</div><div class="text-2xl font-extrabold text-emerald-300"><span id="kpi-now">0</span><span class="text-sm"> kg</span></div></div>
       </div>
-      <div class="flex justify-between text-xs text-slate-400 mb-1"><span>Reduction</span><span id="kpi-pct" class="text-emerald-300 font-bold">0%</span></div>
-      <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="kpi-bar" class="kpi-bar-fill h-full bg-gradient-to-r from-emerald-500 to-lime-400" style="width:0%"></div></div>
+      <div id="change-prompt" class="change-prompt"><strong>Make one swap to see the difference.</strong><span>Choose any recommendation on the right.</span></div>
+      <div id="reduction-wrap" class="hidden">
+        <div class="flex justify-between text-xs text-slate-400 mb-1"><span>Footprint reduced</span><span id="kpi-pct" class="text-emerald-300 font-bold">0%</span></div>
+        <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="kpi-bar" class="kpi-bar-fill h-full bg-gradient-to-r from-emerald-500 to-lime-400" style="width:0%"></div></div>
+      </div>
       <canvas id="chart" class="mt-5" height="210" role="img" aria-label="Basket footprint before, now, and best plan"></canvas>
       <div class="mt-5">
         <h3 class="text-xs font-semibold text-slate-400 mb-2"><i class="fa-solid fa-ranking-star text-emerald-400 mr-1.5" aria-hidden="true"></i>Top CO2e contributors</h3>
         <div id="contrib-list" class="space-y-2"></div>
       </div>
       <p id="pareto-note" class="text-[11px] text-slate-500 mt-3"></p>
+      <div id="impact-note" class="impact-note" aria-live="polite"><strong><span id="impact-km">0</span> km</strong><span>roughly equivalent car distance avoided*</span></div>
     </div>
     <div class="lg:col-span-8 glass rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -202,7 +334,27 @@
         </div>
       </div>
       <div id="swaps" class="grid md:grid-cols-1 gap-3"></div>
+      <button id="btn-more-swaps" type="button" class="hidden">Show more good-fit swaps</button>
     </div>
+    <section class="lg:col-span-12 glass rounded-2xl p-5" aria-labelledby="recipes-title">
+      <div class="flex items-end justify-between gap-4 flex-wrap mb-4">
+        <div><div class="eyebrow">A little inspiration</div><h2 id="recipes-title" class="mt-2">Make something good with it</h2></div>
+        <p class="text-xs text-slate-500">Quick ideas matched to your basket categories. Add pantry basics as needed.</p>
+      </div>
+      <div id="recipes" class="grid md:grid-cols-3 gap-3"></div>
+    </section>
+    <section class="lg:col-span-12 glass rounded-2xl p-5" aria-labelledby="store-plan-title">
+      <div class="flex items-start sm:items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div class="eyebrow">A practical next step · simulated</div>
+          <h2 id="store-plan-title" class="mt-2">Split your list across supermarkets</h2>
+          <p class="text-xs text-slate-500 mt-1">Compares demo item prices and eligible delivery fees, using no more than three stores.</p>
+        </div>
+        <button id="btn-plan-stores" type="button"><i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split</button>
+      </div>
+      <div id="store-plan-results" class="hidden mt-5"></div>
+      <p class="text-[10px] text-slate-500 mt-3">All retailer availability, prices, delivery options, fees and minimums below are illustrative prototype data; verify with each supermarket before shopping.</p>
+    </section>
   </div>
 </section>
 
@@ -229,7 +381,7 @@
 </main>
 
 <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 text-[11px] text-slate-500">
-  CO2e values are an Eco-Score tier proxy (Agribalyse-inspired: A=0.5, B=1.2, C=2.5, D=4.8, E=8.5 kg CO2e/unit), not product-level LCA. Data © Open Food Facts contributors (ODbL).
+  CO2e values are an Eco-Score tier proxy (Agribalyse-inspired: A=0.5, B=1.2, C=2.5, D=4.8, E=8.5 kg CO2e/unit), not product-level LCA. *Car-distance comparison is illustrative at 180 g CO2/km. Data © Open Food Facts contributors (ODbL).
 </footer>
 
 <!-- Toast -->
@@ -237,7 +389,25 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const state = { basket: [], analysis: null, applied: new Set(), chart: null, searchResults: [], activeIdx: -1 };
+const state = { basket: [], analysis: null, applied: new Set(), chart: null, searchResults: [], activeIdx: -1, showAllSwaps: false, selectedStore: '', storePlan: null, stores: [] };
+fetch('/api/stores').then(r => r.json()).then(stores => {
+  state.stores = stores;
+  stores.forEach(store => {
+    const option = document.createElement('option');
+    option.value = store.id; option.textContent = store.name;
+    $('#store-filter').appendChild(option);
+  });
+}).catch(() => {});
+fetch('/api/status').then(r => r.json()).then(s => {
+  const count = Number(s.worldwide_target_products || 0);
+  $('#dataset-status').textContent = count
+    ? `${count.toLocaleString()} global targets`
+    : 'Global catalog not loaded';
+  $('#dataset-status-dot').classList.toggle('simulated', !count);
+}).catch(() => {
+  $('#dataset-status').textContent = 'Catalog status unavailable';
+  $('#dataset-status-dot').classList.add('simulated');
+});
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gradeBadge = g => `<span class="grade g-${g}">${(g||'?').toUpperCase()}</span>`;
@@ -298,8 +468,12 @@ function renderBasket() {
   $('#basket-count').textContent = state.basket.length ? `(${state.basket.length} items)` : '';
   $('#btn-analyze').disabled = !state.basket.length;
   if (!state.basket.length) { $('#basket').innerHTML = emptyBasket(); return; }
-  const maxCo2 = Math.max(...state.basket.map(p => p.co2e_kg), 0.0001);
-  $('#basket').innerHTML = state.basket.map((p, i) => {
+  const visibleBasket = state.basket.map(p => {
+    const swap = allSwaps().find(s => s.from.code === p.code && state.applied.has(p.code));
+    return swap ? swap.to : p;
+  });
+  const maxCo2 = Math.max(...visibleBasket.map(p => p.co2e_kg), 0.0001);
+  $('#basket').innerHTML = visibleBasket.map((p, i) => {
     const pct = Math.max(4, Math.round(100 * p.co2e_kg / maxCo2));
     const barTransform = reduceMotion ? '' : 'style="transform:scaleX(0)"';
     return `
@@ -328,15 +502,35 @@ function renderBasket() {
     $('#basket').querySelectorAll('.co2bar-fill').forEach(el => { el.style.transform = `scaleX(${(+el.dataset.pct) / 100})`; });
   }
 }
-window.removeItem = i => { state.basket.splice(i, 1); renderBasket(); };
+function invalidateAnalysis() {
+  state.analysis = null; state.applied.clear(); state.showAllSwaps = false;
+  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  $('#dashboard').classList.add('hidden');
+}
+window.removeItem = i => { state.basket.splice(i, 1); invalidateAnalysis(); renderBasket(); };
 function addProduct(p) {
-  if (!state.basket.some(x => x.code === p.code)) { state.basket.push(p); renderBasket(); showToast(`Added ${p.product_name}`, 'fa-cart-plus'); }
+  if (!state.basket.some(x => x.code === p.code)) { state.basket.push(p); invalidateAnalysis(); renderBasket(); showToast(`Added ${p.product_name}`, 'fa-cart-plus'); }
   else { showToast('Already in basket', 'fa-circle-info'); }
 }
 
 // ---------- Search (debounced + keyboard navigable) ----------
 let searchTimer;
 const searchBox = $('#search'), resultsBox = $('#search-results');
+const searchShell = $('#search-shell'), searchToggle = $('#search-toggle');
+function collapseSearch() {
+  closeResults(); searchBox.value = ''; searchShell.classList.remove('is-open');
+  searchToggle.setAttribute('aria-expanded', 'false');
+}
+searchToggle.onclick = () => {
+  if (!searchShell.classList.contains('is-open')) {
+    searchShell.classList.add('is-open'); searchToggle.setAttribute('aria-expanded', 'true');
+    searchBox.focus();
+  } else if (searchBox.value.trim()) {
+    searchBox.value = ''; closeResults(); searchBox.focus();
+  } else {
+    collapseSearch();
+  }
+};
 function openResults() { resultsBox.classList.remove('hidden'); if (!reduceMotion) { resultsBox.classList.remove('show'); void resultsBox.offsetWidth; resultsBox.classList.add('show'); } searchBox.setAttribute('aria-expanded', 'true'); }
 function closeResults() { resultsBox.classList.add('hidden'); resultsBox.classList.remove('show'); searchBox.setAttribute('aria-expanded', 'false'); state.activeIdx = -1; }
 function highlight(idx) {
@@ -346,11 +540,16 @@ function highlight(idx) {
     if (on) el.scrollIntoView({ block: 'nearest' });
   });
 }
+function searchOfferSummary(product) {
+  const selected = product.store_offers?.find(offer => offer.store_id === state.selectedStore);
+  if (state.selectedStore && selected) return `${esc(selected.store_name)} · simulated €${Number(selected.price_eur).toFixed(2)}`;
+  return `${product.simulated_store_count || 0} simulated stores · from €${Number(product.lowest_simulated_price_eur || 0).toFixed(2)}`;
+}
 function renderSearchResults(res) {
   state.searchResults = res; state.activeIdx = -1;
   resultsBox.innerHTML = res.length ? res.map((p, i) => `
     <button type="button" role="option" aria-selected="false" class="sr-item w-full text-left flex items-center gap-2 px-3 py-2" data-i="${i}">
-      ${gradeBadge(p.effective_grade)}<span class="truncate text-sm flex-1">${esc(p.product_name)} <span class="text-slate-500">${esc(p.brands)}</span></span>
+      ${gradeBadge(p.effective_grade)}<span class="truncate text-sm flex-1"><span class="block truncate">${esc(p.product_name)} <span class="text-slate-500">${esc(p.brands)}</span></span><span class="block text-[10px] text-slate-500">${searchOfferSummary(p)}</span></span>
       ${p.predicted ? '<span class="text-[9px] text-sky-300">AI</span>' : ''}
     </button>`).join('') : '<div class="px-3 py-4 text-sm text-slate-500 text-center"><i class="fa-solid fa-magnifying-glass mr-1.5" aria-hidden="true"></i>No matches for that term</div>';
   resultsBox.querySelectorAll('.sr-item').forEach(b => {
@@ -375,21 +574,36 @@ searchBox.addEventListener('input', e => {
   searchSkeleton();
   searchTimer = setTimeout(async () => {
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+      const params = new URLSearchParams({ q, limit: '15' });
+      if (state.selectedStore) params.set('store_id', state.selectedStore);
+      const res = await fetch(`/api/search?${params}`).then(r => r.json());
       if (searchBox.value.trim() !== q) return; // stale response
       renderSearchResults(res);
     } catch { closeResults(); }
   }, 220);
 });
+$('#store-filter').addEventListener('change', e => {
+  state.selectedStore = e.target.value;
+  const q = searchBox.value.trim();
+  if (q.length < 2) return;
+  clearTimeout(searchTimer); searchSkeleton();
+  const params = new URLSearchParams({ q, limit: '15' });
+  if (state.selectedStore) params.set('store_id', state.selectedStore);
+  fetch(`/api/search?${params}`).then(r => r.json()).then(renderSearchResults).catch(closeResults);
+});
 searchBox.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); collapseSearch(); searchToggle.focus(); return; }
   if (resultsBox.classList.contains('hidden')) return;
   const n = state.searchResults.length;
   if (e.key === 'ArrowDown') { e.preventDefault(); if (n) highlight((state.activeIdx + 1) % n); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) highlight((state.activeIdx - 1 + n) % n); }
   else if (e.key === 'Enter') { e.preventDefault(); chooseResult(state.activeIdx >= 0 ? state.activeIdx : 0); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeResults(); searchBox.focus(); }
 });
-document.addEventListener('click', e => { if (!e.target.closest('#search, #search-results')) closeResults(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('#search-shell')) {
+    collapseSearch();
+  }
+});
 
 // ---------- Simulated OCR scanner ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -421,13 +635,80 @@ $('#btn-analyze').onclick = () => analyze();
 async function analyze() {
   if (!state.basket.length) return;
   const res = await fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) });
-  state.analysis = await res.json(); state.applied.clear();
+  state.analysis = await res.json(); state.applied.clear(); state.showAllSwaps = false; state.storePlan = null;
+  $('#store-plan-results').classList.add('hidden');
   $('#dashboard').classList.remove('hidden');
-  renderSwaps(); renderContributors(); updateKpis(true);
+  renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
   $('#dashboard').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
-function currentCo2() { const a = state.analysis; return a.total_co2e_kg - a.pareto_swaps.filter(s => state.applied.has(s.from.code)).reduce((t, s) => t + s.co2_saved, 0); }
+function allSwaps() { return [...(state.analysis?.pareto_swaps || []), ...(state.analysis?.other_swaps || [])]; }
+function currentCo2() { const a = state.analysis; return a.total_co2e_kg - allSwaps().filter(s => state.applied.has(s.from.code)).reduce((t, s) => t + s.co2_saved, 0); }
+function finalBasketCodes() {
+  return state.basket.map(product => {
+    const appliedSwap = allSwaps().find(s => s.from.code === product.code && state.applied.has(product.code));
+    return appliedSwap ? appliedSwap.to.code : product.code;
+  });
+}
+function renderStorePlan(plan) {
+  const money = value => `€${Number(value || 0).toFixed(2)}`;
+  $('#store-plan-results').innerHTML = `
+    <div class="grid sm:grid-cols-3 gap-3 mb-4">
+      <div class="rounded-2xl bg-white border border-stone-200 p-4"><div class="text-[11px] text-stone-500">Estimated items</div><div class="text-2xl font-semibold mt-1">${money(plan.item_subtotal_eur)}</div></div>
+      <div class="rounded-2xl bg-white border border-stone-200 p-4"><div class="text-[11px] text-stone-500">Eligible delivery fees</div><div class="text-2xl font-semibold mt-1">${money(plan.delivery_fees_eur)}</div></div>
+      <div class="rounded-2xl bg-stone-900 text-white p-4"><div class="text-[11px] text-stone-300">Estimated demo total</div><div class="text-2xl font-semibold mt-1">${money(plan.estimated_total_eur)}</div><div class="text-[10px] text-stone-300 mt-1">${plan.store_count} store${plan.store_count === 1 ? '' : 's'} · up to ${plan.max_stores_per_plan}</div></div>
+    </div>
+    <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">${plan.stores.map(store => `
+      <article class="rounded-2xl bg-white border border-stone-200 p-4">
+        <div class="flex items-start justify-between gap-2"><div><h3 class="font-semibold text-lg">${esc(store.name)}</h3><div class="text-[10px] text-stone-500">${esc(store.delivery_status)}</div></div><span class="text-xs font-semibold">${money(store.subtotal_eur)}</span></div>
+        <div class="text-[10px] text-stone-500 mt-1">${esc(store.delivery_window)}${store.delivery_eligible ? ` · fee ${money(store.delivery_fee_eur)}` : store.delivery_minimum_shortfall_eur ? ` · needs ${money(store.delivery_minimum_shortfall_eur)} more for delivery` : ''}</div>
+        <ul class="mt-3 space-y-2">${store.items.map(item => `<li class="flex justify-between gap-3 text-xs"><span class="truncate">${esc(item.product_name)}</span><span class="shrink-0 font-mono">${money(item.price_eur)}</span></li>`).join('')}</ul>
+      </article>`).join('')}</div>`;
+  $('#store-plan-results').classList.remove('hidden');
+}
+$('#btn-plan-stores').onclick = async () => {
+  const button = $('#btn-plan-stores'); button.disabled = true;
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Comparing demo offers…';
+  try {
+    const response = await fetch('/api/allocate-basket', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ codes: finalBasketCodes() }),
+    });
+    const plan = await response.json();
+    if (!response.ok) throw new Error(plan.detail || 'Could not build shopping split');
+    state.storePlan = plan; renderStorePlan(plan);
+  } catch (error) {
+    $('#store-plan-results').innerHTML = `<p class="text-sm text-red-700">${esc(error.message)}</p>`;
+    $('#store-plan-results').classList.remove('hidden');
+  } finally {
+    button.disabled = false;
+    button.innerHTML = '<i class="fa-solid fa-shop mr-2" aria-hidden="true"></i>Build shopping split';
+  }
+};
+
+const RECIPE_IDEAS = [
+  { title:'Tomato & olive oil pasta', icon:'fa-bowl-food', groups:['pasta','dairies','cheeses'], pantry:'Tomato, garlic, olive oil, herbs', method:'Toss warm pasta with quick tomato-garlic sauce; finish with herbs and a little cheese.' },
+  { title:'Smoky chickpea bowl', icon:'fa-seedling', groups:['legume','canned-food','plant-based','vegetable-oil','rice'], pantry:'Chickpeas, paprika, lemon, greens', method:'Warm chickpeas with paprika, pile onto rice or greens, and finish with lemon.' },
+  { title:'Yogurt & fruit breakfast', icon:'fa-apple-whole', groups:['dairies','yogurt','cereal','fruit'], pantry:'Fruit, oats or cereal, honey', method:'Layer yogurt with fruit and a crunchy topping for a quick breakfast or snack.' },
+  { title:'Peppery toast plate', icon:'fa-bread-slice', groups:['bread','cheese','meat','hams','sausages'], pantry:'Bread, tomatoes, olive oil, pepper', method:'Toast bread, rub with tomato, and add a little cheese or savoury topping.' },
+];
+function renderRecipes() {
+  const items = state.basket.map(p => {
+    const swap = allSwaps().find(s => s.from.code === p.code && state.applied.has(p.code));
+    return swap ? swap.to : p;
+  });
+  const ranked = RECIPE_IDEAS.map(recipe => {
+    const matches = items.filter(p => recipe.groups.some(group => `${p.main_category} ${p.product_name}`.toLowerCase().includes(group)));
+    return { ...recipe, matches };
+  }).sort((a,b) => b.matches.length - a.matches.length).slice(0,3);
+  $('#recipes').innerHTML = ranked.map((recipe, i) => `
+    <article class="recipe-card" ${revealStyle(i)}>
+      <div class="recipe-icon"><i class="fa-solid ${recipe.icon}" aria-hidden="true"></i></div>
+      <h3>${esc(recipe.title)}</h3>
+      <p>${esc(recipe.method)}</p>
+      <div class="recipe-uses">${recipe.matches.length ? `Could use: ${recipe.matches.slice(0,2).map(p => esc(p.product_name)).join(' · ')}` : `Pantry basics: ${esc(recipe.pantry)}`}</div>
+    </article>`).join('');
+}
 
 function animateNumber(el, to) {
   if (reduceMotion) { el.textContent = to.toFixed(1); return; }
@@ -438,14 +719,24 @@ function animateNumber(el, to) {
 
 function updateKpis(reset) {
   const a = state.analysis, now = currentCo2(), pct = a.total_co2e_kg ? 100 * (a.total_co2e_kg - now) / a.total_co2e_kg : 0;
+  const changed = state.applied.size > 0;
+  $('#now-card').style.display = changed ? 'block' : 'none';
+  $('#change-prompt').classList.toggle('hidden', changed);
+  $('#reduction-wrap').classList.toggle('hidden', !changed);
+  $('#impact-note').style.display = changed ? 'block' : 'none';
   animateNumber($('#kpi-before'), a.total_co2e_kg);
   animateNumber($('#kpi-now'), now);
   $('#kpi-pct').textContent = pct.toFixed(1) + '%';
   // linear fill for the KPI progress bar (data progress, not chrome).
   $('#kpi-bar').style.transition = reduceMotion ? 'none' : 'width .7s linear';
   $('#kpi-bar').style.width = pct + '%';
-  $('#pareto-note').textContent = `Pareto check: the top 3 items cause ${a.top3_items_share_pct}% of this basket's footprint. Applying the ${a.pareto_swaps.length} best swaps saves ${a.reduction_pct}%.`;
-  drawChart(a.total_co2e_kg, now, a.after_co2e_kg, reset);
+  $('#pareto-note').textContent = changed
+    ? `Top 3 items account for ${a.top3_items_share_pct}% of the basket footprint.`
+    : `Top 3 items account for ${a.top3_items_share_pct}% of the footprint. Apply a swap to see your new total.`;
+  const savedKg = Math.max(0, a.total_co2e_kg - now);
+  $('#impact-km').textContent = Math.round(savedKg / 0.18).toLocaleString();
+  const allPotential = Math.max(0, a.total_co2e_kg - allSwaps().reduce((sum, swap) => sum + swap.co2_saved, 0));
+  drawChart(a.total_co2e_kg, now, allPotential, reset, changed);
 }
 
 // Top CO2e contributors (real co2e_kg values from analyze-basket items).
@@ -470,24 +761,32 @@ function renderContributors() {
   }
 }
 
-function drawChart(before, now, best) {
-  const data = { labels: ['Before', 'Now', 'Best plan'], datasets: [{ data: [before, now, best], backgroundColor: ['#ef4444aa', '#34d399', '#84cc1666'], borderRadius: 8 }] };
+function drawChart(before, now, best, reset, changed) {
+  const data = changed
+    ? { labels: ['Before', 'Now', 'All suggested'], datasets: [{ data: [before, now, best], backgroundColor: ['#cfb8aa', '#39734b', '#a8bd91'], borderRadius: 8 }] }
+    : { labels: ['Before', 'Potential'], datasets: [{ data: [before, best], backgroundColor: ['#cfb8aa', '#a8bd91'], borderRadius: 8 }] };
   if (state.chart) { state.chart.data = data; state.chart.update(); return; }
   state.chart = new Chart($('#chart'), { type: 'bar', data, options: { plugins: { legend: { display: false } }, animation: reduceMotion ? false : { duration: 900 },
-    scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' }, title: { display: true, text: 'kg CO2e (proxy)', color: '#94a3b8' } }, x: { ticks: { color: '#cbd5e1' }, grid: { display: false } } } } });
+    scales: { y: { beginAtZero: true, ticks: { color: '#69635f' }, grid: { color: '#e4ded8' }, title: { display: true, text: 'kg CO2e (proxy)', color: '#69635f' } }, x: { ticks: { color: '#4b4641' }, grid: { display: false } } } } });
 }
 
 function renderSwaps() {
   const a = state.analysis;
   $('#btn-export').disabled = !a.pareto_swaps.length;
   $('#btn-apply-all').disabled = !a.pareto_swaps.length;
-  if (!a.pareto_swaps.length) { $('#swaps').innerHTML = '<div class="text-slate-400 text-sm py-6 text-center">No sensible lower-impact swaps found (similarity &lt; 0.25). Your basket is already lean or items are unique.</div>'; return; }
-  $('#swaps').innerHTML = a.pareto_swaps.map((s, i) => {
+  const more = a.other_swaps || [];
+  $('#btn-more-swaps').classList.toggle('hidden', more.length === 0);
+  $('#btn-more-swaps').textContent = state.showAllSwaps ? 'Show fewer swaps' : `Show ${more.length} more good-fit swaps`;
+  $('#btn-more-swaps').setAttribute('aria-expanded', String(state.showAllSwaps));
+  if (!a.pareto_swaps.length) { $('#swaps').innerHTML = '<div class="text-slate-400 text-sm py-6 text-center">No direct lower-impact matches found in the global candidate catalog. Related foods are not shown as substitutes.</div>'; return; }
+  const swaps = state.showAllSwaps ? [...a.pareto_swaps, ...more] : a.pareto_swaps;
+  $('#swaps').innerHTML = swaps.map((s, i) => {
     const done = state.applied.has(s.from.code);
+    const pareto = i < a.pareto_swaps.length;
     return `
     <div class="rounded-xl border ${done ? 'border-emerald-400/60 bg-emerald-400/5' : 'border-slate-700/70 bg-slate-900/50'} p-4" ${revealStyle(i)}>
       <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
-        <span class="text-xs font-bold text-emerald-300">#${i+1} PARETO SWAP · saves ${s.co2_saved.toFixed(1)} kg (${s.pct_of_basket}% of basket)</span>
+        <span class="text-xs font-bold text-emerald-300">${pareto ? `#${i+1} PARETO PICK` : 'ALTERNATIVE'} · saves ${s.co2_saved.toFixed(1)} kg (${s.pct_of_basket}% of basket)</span>
         <span class="text-[11px] text-slate-400">semantic similarity <b class="text-slate-200">${Math.round(s.similarity*100)}%</b></span>
       </div>
       <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
@@ -499,15 +798,18 @@ function renderSwaps() {
       </div>
     </div>`; }).join('');
 }
+$('#btn-more-swaps').onclick = () => { state.showAllSwaps = !state.showAllSwaps; renderSwaps(); };
 window.toggleSwap = code => {
   const applying = !state.applied.has(code);
   applying ? state.applied.add(code) : state.applied.delete(code);
-  renderSwaps(); updateKpis();
+  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  renderBasket(); renderSwaps(); renderRecipes(); updateKpis();
   showToast(applying ? 'Swap applied' : 'Swap undone', applying ? 'fa-circle-check' : 'fa-rotate-left');
 };
 $('#btn-apply-all').onclick = () => {
   state.analysis.pareto_swaps.forEach(s => state.applied.add(s.from.code));
-  renderSwaps(); updateKpis();
+  state.storePlan = null; $('#store-plan-results').classList.add('hidden');
+  renderBasket(); renderSwaps(); renderRecipes(); updateKpis();
   showToast(`Applied all ${state.analysis.pareto_swaps.length} Pareto swaps`, 'fa-circle-check');
 };
 
@@ -580,7 +882,7 @@ async function loadBenchmark() {
   new Chart($('#bench-chart'), { type: 'bar', data: { labels: ['Accuracy', 'Macro F1'], datasets: [
       { label: 'Baseline', data: [b.baseline.accuracy, b.baseline.macro_f1], backgroundColor: '#64748b', borderRadius: 6 },
       { label: 'RandomForest', data: [b.ai_model.accuracy, b.ai_model.macro_f1], backgroundColor: '#34d399', borderRadius: 6 }] },
-    options: { animation: reduceMotion ? false : { duration: 900 }, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { y: { min: 0, max: 1, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#cbd5e1' }, grid: { display: false } } } } });
+    options: { animation: reduceMotion ? false : { duration: 900 }, plugins: { legend: { labels: { color: '#4b4641' } } }, scales: { y: { min: 0, max: 1, ticks: { color: '#69635f' }, grid: { color: '#e4ded8' } }, x: { ticks: { color: '#4b4641' }, grid: { display: false } } } } });
   const ex = (arr, ok) => arr.map(e => `<div class="flex items-center gap-3 py-2"><i class="fa-solid ${ok ? 'fa-circle-check text-emerald-400' : 'fa-circle-xmark text-red-400'}" aria-hidden="true"></i>
       <div class="flex-1 min-w-0"><div class="truncate">${esc(e.product_name)}</div><div class="text-[11px] text-slate-500">${esc(e.main_category)}</div></div>
       <span class="text-xs text-slate-400">true</span>${gradeBadge(e.true_grade)}<span class="text-xs text-slate-400">pred</span>${gradeBadge(e.predicted_grade)}</div>`).join('');

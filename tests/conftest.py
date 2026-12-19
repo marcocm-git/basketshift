@@ -25,5 +25,5 @@ from app.recommender import BasketShift  # noqa: E402
 
 @pytest.fixture(scope="session")
 def bs() -> BasketShift:
-    """Build the real engine once (fast: ~1.5k products, cached swap index)."""
+    """Build the real Spain source + global target engine once (cached swap index)."""
     return BasketShift()

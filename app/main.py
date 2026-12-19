@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.recommender import BasketShift
+from app.retailers import STORE_BY_ID, get_product_offers, list_stores, plan_basket
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -66,7 +67,7 @@ def build_sample_receipt() -> list[dict]:
     Picks high-impact (C/D/E) items, preferring ones with a sensible lower-impact swap, and
     deliberately includes 2-3 products MISSING an Eco-Score so the live ML predictor triggers."""
     bs = engine()
-    df = bs.df
+    df = bs.df.iloc[:bs.local_catalog_count]
     name = df["product_name"].str.lower().map(_strip_accents)
     used: set[str] = set()
     lines: list[dict] = []
@@ -78,7 +79,7 @@ def build_sample_receipt() -> list[dict]:
         if m.empty:
             continue
         best, best_key = None, None
-        for code, grade in zip(m["code"].head(60), m["ecoscore_grade"].head(60)):
+        for code, grade in zip(m["code"].head(15), m["ecoscore_grade"].head(15)):
             swap = bs.best_swap(code)
             key = (swap is not None, (grade == "missing") == want_missing,
                    swap["co2_saved"] if swap else 0, swap["similarity"] if swap else 0)
@@ -97,8 +98,42 @@ def index() -> FileResponse:
 
 
 @app.get("/api/search")
-def search(q: str = "", limit: int = 15) -> list[dict]:
-    return engine().search(q, limit=min(limit, 50))
+def search(q: str = "", limit: int = 15, store_id: str | None = None) -> list[dict]:
+    if store_id and store_id not in STORE_BY_ID:
+        raise HTTPException(422, f"Unknown supermarket: {store_id}")
+    target_limit = min(max(limit, 1), 50)
+    results = engine().search(q, limit=min(target_limit * 12, 2000), source_only=True)
+    matches = []
+    for product in results:
+        offers = get_product_offers(product)
+        if store_id and not any(offer["store_id"] == store_id for offer in offers):
+            continue
+        product["store_offers"] = offers
+        product["simulated_store_count"] = len(offers)
+        product["lowest_simulated_price_eur"] = min(
+            (offer["price_eur"] for offer in offers), default=None,
+        )
+        matches.append(product)
+        if len(matches) >= target_limit:
+            break
+    return matches
+
+
+@app.get("/api/stores")
+def stores() -> list[dict]:
+    return list_stores()
+
+
+@app.get("/api/status")
+def status() -> dict:
+    bs = engine()
+    return {
+        "source_catalog": "Open Food Facts Spain sample",
+        "source_products": bs.local_catalog_count,
+        "worldwide_target_catalog": "Open Food Facts global bulk export",
+        "worldwide_target_products": bs.world_candidate_count,
+        "worldwide_catalog_loaded": bs.world_candidate_count > 0,
+    }
 
 
 @app.get("/api/sample-receipt")
@@ -113,6 +148,21 @@ def analyze(req: BasketRequest) -> dict:
     if not req.codes:
         raise HTTPException(400, "Basket is empty")
     return engine().analyze_basket(req.codes)
+
+
+@app.post("/api/allocate-basket")
+def allocate_basket(req: BasketRequest) -> dict:
+    if not req.codes:
+        raise HTTPException(400, "Basket is empty")
+    codes = list(dict.fromkeys(req.codes))
+    products = [engine().product(code) for code in codes]
+    missing = [code for code, product in zip(codes, products) if product is None]
+    if missing:
+        raise HTTPException(404, f"Products not found: {', '.join(missing)}")
+    try:
+        return plan_basket([product for product in products if product is not None])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/product/{code}")

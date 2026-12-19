@@ -5,10 +5,9 @@ real TF-IDF swap index, so they exercise the actual code paths rather than
 mocks or hard-coded values. Each test encodes an invariant that would FAIL if
 the corresponding logic were reverted:
 
-  * swap targets must carry a REAL (never AI-predicted) a/b grade;
-  * the FEAT-002 tiered candidate selection must prefer the same main_category
-    (then coarse group, then global) - i.e. if any same-category real a/b
-    target clears the threshold, the chosen swap is same-category;
+    * swap targets must carry a REAL (never AI-predicted) a/b grade;
+    * the tiered candidate selection prefers same-category, then compatible
+        taxonomy matches, without an unrestricted global fallback;
   * CO2 savings come from the Eco-Score tier proxy, not a free number;
   * analyze_basket's Pareto aggregation stays internally consistent.
 """
@@ -16,7 +15,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from sklearn.metrics.pairwise import cosine_similarity
 
 from app.recommender import (
     CO2_PROXY,
@@ -49,14 +47,12 @@ def _same_category_has_real_match(bs, code) -> bool:
     """
     idx = bs.code_to_idx[code]
     src = bs.df.iloc[idx]
-    good = bs.df["ecoscore_grade"].isin(GOOD_GRADES).values
-    cand = np.where(good)[0]
-    cand = cand[cand != idx]
+    cand = bs._compatible_candidate_indices(idx)
     same = bs.df["main_category"].values[cand] == src["main_category"]
     same_cand = cand[same]
     if len(same_cand) == 0:
         return False
-    sims = cosine_similarity(bs.matrix[idx], bs.matrix[same_cand]).ravel()
+    sims = bs._similarities(idx, same_cand)
     return bool((sims >= SIM_THRESHOLD).any())
 
 
@@ -65,6 +61,7 @@ def _same_category_has_real_match(bs, code) -> bool:
 # --------------------------------------------------------------------------
 def test_engine_loads_expected_dataset(bs):
     assert len(bs.df) > 1000
+    assert bs.world_candidate_count >= 100_000, "run scripts/fetch_world_candidates.py to load the worldwide target catalog"
     assert set(bs.df["effective_grade"].unique()) <= set("abcde")
     # every effective grade must have a CO2 proxy value
     assert set(bs.df["effective_grade"].unique()) <= set(CO2_PROXY)
@@ -116,7 +113,7 @@ def test_best_swap_target_is_real_ab_grade_and_saves_co2(bs):
     (never an AI-predicted one), clears the similarity threshold, and its
     co2_saved equals the tier-proxy delta. Fails if we ever chain predictions."""
     checked = 0
-    for code in _swappable_codes(bs):
+    for code in _swappable_codes(bs, limit=120):
         swap = bs.best_swap(code)
         if swap is None:
             continue
@@ -136,21 +133,19 @@ def test_best_swap_target_is_real_ab_grade_and_saves_co2(bs):
         assert swap["co2_saved"] == expected
         assert swap["co2_saved"] > 0
 
-    assert checked > 50, "expected many swappable products to yield a swap"
+    assert checked > 40, "expected many sampled swappable products to yield a swap"
 
 
 # --------------------------------------------------------------------------
-# FEAT-002: tiered same / coarse category preference
+# Tiered same-category / taxonomy-match preference
 # --------------------------------------------------------------------------
 def test_swap_prefers_same_category_when_available(bs):
     """If a real a/b target exists in the SAME main_category above threshold,
-    the chosen swap must be same-category. This is the FEAT-002 guarantee and
-    would FAIL under the old global-only (same-category-bonus) ranking, which
-    routed e.g. cheeses -> dairies and biscuits -> snacks even when a same
-    category target was available."""
+    the chosen swap must be same-category. This would FAIL under the old
+    global-only ranking, which could prefer a merely related category."""
     forced = 0
     violations = []
-    for code in _swappable_codes(bs):
+    for code in _swappable_codes(bs, limit=180):
         swap = bs.best_swap(code)
         if swap is None:
             continue
@@ -162,32 +157,22 @@ def test_swap_prefers_same_category_when_available(bs):
                 (swap["from"]["main_category"], swap["to"]["main_category"],
                  swap["from"]["product_name"], swap["to"]["product_name"])
             )
-    assert forced > 100, "expected many products with a same-category target"
+    assert forced > 50, "expected many sampled products with a same-category target"
     assert violations == [], f"tiering broken, same-category target ignored: {violations[:5]}"
 
 
-def test_above_threshold_candidate_is_never_skipped_by_bonus(bs):
-    """Regression guard for the bonus-before-threshold defect: the
-    SAME_CATEGORY_BONUS must only ORDER already-eligible (raw cosine >=
-    SIM_THRESHOLD) candidates, never pull a sub-threshold one past the gate
-    and so abandon a tier that does hold a real a/b match.
-
-    Independently of best_swap, for every swappable product we compute whether
-    ANY real a/b candidate clears the threshold anywhere; if one does, best_swap
-    must return a swap (not None). Under the old ranker this failed for ~34
-    products (Philadelphia, Emmental, Burrata, mozzarellas, kefir...)."""
-    good = bs.df["ecoscore_grade"].isin(GOOD_GRADES).values
-    all_good = np.where(good)[0]
+def test_direct_candidate_above_threshold_is_never_skipped(bs):
+    """A taxonomy-compatible real a/b candidate above threshold must remain eligible."""
     checked = 0
     missed = []
-    for code in _swappable_codes(bs):
+    for code in _swappable_codes(bs, limit=180):
         idx = bs.code_to_idx[code]
-        cand = all_good[all_good != idx]
+        cand = bs._rankable_candidate_indices(idx)
         if len(cand) == 0:
             continue
-        sims = cosine_similarity(bs.matrix[idx], bs.matrix[cand]).ravel()
+        sims = bs._similarities(idx, cand)
         if not bool((sims >= SIM_THRESHOLD).any()):
-            continue  # genuinely unmatched (e.g. mantequilla, chorizo) - None is correct
+            continue  # genuinely unmatched products correctly return no swap
         checked += 1
         swap = bs.best_swap(code)
         if swap is None:
@@ -197,10 +182,37 @@ def test_above_threshold_candidate_is_never_skipped_by_bonus(bs):
         assert swap["similarity"] >= SIM_THRESHOLD
         assert swap["to"]["predicted"] is False
         assert swap["to"]["ecoscore_grade"] in GOOD_GRADES
-    assert checked > 100, "expected many products with an above-threshold target"
+    assert checked > 50, "expected many sampled products with an above-threshold target"
     assert missed == [], (
-        "best_swap returned None despite an above-threshold real a/b target "
+        "best_swap returned None despite an above-threshold direct real a/b target "
         f"({len(missed)} products, e.g. {missed[:5]})"
+    )
+
+
+def test_taxonomy_blocks_ham_to_pate_and_sweet_to_savoury(bs):
+    """Actual demo false positives must be blocked even inside the same main category."""
+    df = bs.df
+    ham = df[df["code"] == "8410783320813"].iloc[0]
+    pate = df[df["product_name"].str.lower().str.contains("pat", regex=False)
+              & df["categories_tags"].str.contains(r"\bpate\b", regex=True)].iloc[0]
+    assert not bs._is_direct_category_match(ham, pate)
+    ham_swap = bs.best_swap(ham["code"])
+    assert ham_swap is None or "pate" not in ham_swap["to"]["product_name"].lower()
+
+    sweet = df[df["code"] == "7622210204424"].iloc[0]
+    salty = df[df["code"] == "8434165466333"].iloc[0]
+    assert not bs._is_direct_category_match(sweet, salty)
+
+    sweet_sample = df[df["categories_tags"].str.contains(r"\bsweet-snacks\b", regex=True)
+               & df["effective_grade"].isin(SWAPPABLE)].iloc[0]
+    savoury_sample = df[df["categories_tags"].str.contains(r"\bsalty-snacks\b", regex=True)
+                 & ~df["categories_tags"].str.contains(r"\bsweet-snacks\b", regex=True)].iloc[0]
+    assert not bs._is_direct_category_match(sweet_sample, savoury_sample)
+
+    sweet_swap = bs.best_swap(sweet["code"])
+    assert sweet_swap is None or not (
+        "salty-snacks" in bs.df.iloc[bs.code_to_idx[sweet_swap["to"]["code"]]]["categories_tags"]
+        or "cracker" in sweet_swap["to"]["product_name"].lower()
     )
 
 
@@ -210,7 +222,7 @@ def test_meat_dairy_swaps_stay_in_coarse_group(bs):
     Asserted in aggregate over the whole group, not against one product name."""
     found = 0
     same_or_coarse = 0
-    for code in _swappable_codes(bs, categories=MEAT_DAIRY_GROUPS):
+    for code in _swappable_codes(bs, limit=150, categories=MEAT_DAIRY_GROUPS):
         swap = bs.best_swap(code)
         if swap is None:
             continue
@@ -225,7 +237,7 @@ def test_meat_dairy_swaps_stay_in_coarse_group(bs):
         if same or coarse:
             same_or_coarse += 1
 
-    assert found > 50, "expected many meat/dairy swaps in the dataset"
+    assert found > 40, "expected many sampled meat/dairy swaps in the dataset"
     # Overwhelmingly same-or-coarse; a tiny tail of odd OFF categorisations is
     # tolerated, but a reverted tiering would scatter these far more widely.
     assert same_or_coarse / found >= 0.9

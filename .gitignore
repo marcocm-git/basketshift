@@ -12,3 +12,11 @@ Thumbs.db
 
 # Runtime logs
 *.log
+
+# Generated worldwide Open Food Facts candidate extract (rebuild with the fetch script)
+data/processed/off_world_ab_candidates.csv
+data/processed/off_world_ab_candidates.csv.tmp
+
+# Generated sparse global recommender index (rebuild from the world candidate extract)
+models/swap_index.joblib
+models/swap_index.joblib.tmp

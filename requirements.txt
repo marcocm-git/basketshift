@@ -1,6 +1,5 @@
-# Verified on Linux / Python 3.11 with scikit-learn 1.9.1 (the committed model is
-# retrained in-env by scripts/train_and_eval.py, so the exact sklearn build only has
-# to match itself). Loose `>=` pins keep install working across 3.11-3.14.
+# Latest project verification used Python 3.14.2 with scikit-learn 1.10.0 on Windows.
+# Loose `>=` pins support the tested Python range; regenerate the pickled model in-env.
 # NOTE: a joblib model trained on one sklearn version may fail to unpickle on another
 # (we hit this: a 1.10.0 pickle would not load under 1.9.1). Re-run train_and_eval.py.
 fastapi>=0.115

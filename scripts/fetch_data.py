@@ -98,7 +98,10 @@ def flatten(products: list[dict]) -> pd.DataFrame:
             "code": str(p.get("code", "")).strip(),
             "product_name": (p.get("product_name") or "").strip(),
             "brands": p.get("brands") or "",
-            "categories_tags": " ".join(t.split(":", 1)[-1] for t in (p.get("categories_tags") or [])),
+            "categories_tags": " ".join(
+                t.split(":", 1)[1] for t in (p.get("categories_tags") or [])
+                if t.startswith("en:")
+            ),
             "main_category": (p.get("main_category") or p.get("_query_category") or "unknown").split(":", 1)[-1],
             "ingredients_text": (p.get("ingredients_text") or "").replace("\n", " "),
             "packaging_tags": " ".join(t.split(":", 1)[-1] for t in (p.get("packaging_tags") or [])),
