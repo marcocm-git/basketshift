@@ -108,8 +108,9 @@
       animation: none;
       transition: none;
     }
-    .flow-marker, .flow-progress, .flow-traveler, .flow-wheel { animation:none !important; transition:none !important; }
+    .flow-marker, .flow-progress, .flow-traveler, .flow-wheel, .flow-cloud { animation:none !important; transition:none !important; }
     .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
+    .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { opacity:.75; }
     /* .tactile keeps its color/border fades; only the press-scale transform is dropped. */
     .tactile:active { transform: none; }
   }
@@ -183,9 +184,12 @@
   #btn-plan-stores:hover { background:#30302d; color:#fff; }
   #receipt-search-link { color:var(--leaf); font-weight:600; text-decoration:underline; text-decoration-color:#9bb59b; text-underline-offset:2px; }
   #receipt-search-link:hover { color:var(--ink); }
-  .flow-stepper { grid-column:1 / -1; justify-self:center; display:flex; align-items:flex-start; width:100%; max-width:960px; margin-top:8px; padding:18px 6px 0; }
+  .flow-stepper { position:relative; grid-column:1 / -1; justify-self:center; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; width:100%; max-width:720px; margin-top:8px; padding:18px 0 0; }
   #flow-stepper { scroll-margin-top:108px; }
-  .flow-node { flex:1 1 0; min-width:0; text-align:center; }
+  .flow-node { position:relative; z-index:1; min-width:0; text-align:center; }
+  .flow-node[data-flow-node="basket"] { grid-column:1; }
+  .flow-node[data-flow-node="impact"] { grid-column:2; }
+  .flow-node[data-flow-node="shopping"] { grid-column:3; }
   .flow-button { display:flex; width:100%; flex-direction:column; align-items:center; gap:7px; padding:0 4px; color:#807872; background:none; border:0; cursor:pointer; }
   .flow-marker { width:38px; height:38px; display:grid; place-items:center; border:1px solid #d6cec7; border-radius:50%; background:#fff; color:#69635f; font:600 12px/1 "Sofia Sans",sans-serif; transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s var(--ease-out-quart); }
   .flow-title { font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap; }
@@ -197,16 +201,20 @@
   .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
   .flow-hint { width:min(250px,100%); min-height:42px; margin:10px auto 0; padding:8px 11px; border:1px solid #e8e2dc; border-radius:14px; background:rgba(255,255,255,.72); color:#69635f; font-size:11px; line-height:1.25; }
   .flow-node.is-current .flow-hint { display:none; }
-  .flow-connector { --travel-start:-18px; --travel-end:18px; --travel-rise-start:-12px; --travel-rise-end:12px; position:relative; flex:0 0 clamp(32px,3.2vw,42px); height:38px; margin:0 2px; }
+  .flow-connector { position:absolute; top:18px; z-index:0; width:33.333333%; height:38px; margin:0; }
+  #flow-connector-impact { left:16.666667%; }
+  #flow-connector-shopping { left:50%; }
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
   .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path .4s var(--ease-out-quart); }
   .flow-connector-plane.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 1.5s linear; }
   .flow-connector-bike.is-traveling .flow-progress { clip-path:inset(0 0 0 0); transition:clip-path 2.1s linear; }
   .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
-  .flow-traveler { position:absolute; left:50%; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
-  .flow-connector-bike .flow-traveler { top:-5px; width:26px; height:20px; }
+  .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
+  .flow-connector-bike .flow-traveler { top:-3px; width:34px; height:22px; }
   .flow-traveler svg { display:block; width:100%; height:100%; overflow:visible; }
-  .flow-connector-bike .flow-traveler svg { transform:scaleX(-1); }
+  .flow-cloud { position:absolute; left:50%; top:-34px; width:22px; height:14px; color:#aaa39b; opacity:0; transform:translateX(-50%); }
+  .flow-cloud svg { display:block; width:100%; height:100%; }
+  .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift 1.5s ease-out both; }
   .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
   .flow-connector-plane.is-preview .flow-traveler { animation:plane-flight 1.65s cubic-bezier(.45,.05,.55,.95) both; }
   .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll 2.25s cubic-bezier(.4,.05,.25,1) both; }
@@ -216,13 +224,20 @@
   .flow-connector-bike.is-preview .flow-wheel { animation:wheel-spin 2.25s linear both; }
   .flow-connector-bike.is-traveling .flow-wheel { animation:wheel-spin 2.1s linear both; }
   @keyframes plane-flight {
-    0% { transform:translate(var(--travel-start),-1px) rotate(-2deg); }
-    18% { transform:translate(var(--travel-rise-start),-13px) rotate(-9deg); }
-    50% { transform:translate(0,-26px) rotate(0); }
-    82% { transform:translate(var(--travel-rise-end),-13px) rotate(9deg); }
-    100% { transform:translate(var(--travel-end),-1px) rotate(2deg); }
+    0% { left:0; top:-2px; transform:translateX(-50%) rotate(-22deg); animation-timing-function:linear; }
+    10% { left:10%; top:-11px; transform:translateX(-50%) rotate(-18deg); animation-timing-function:linear; }
+    20% { left:20%; top:-19px; transform:translateX(-50%) rotate(-12deg); animation-timing-function:linear; }
+    30% { left:30%; top:-24px; transform:translateX(-50%) rotate(-7deg); animation-timing-function:linear; }
+    40% { left:40%; top:-27px; transform:translateX(-50%) rotate(-3deg); animation-timing-function:linear; }
+    50% { left:50%; top:-28px; transform:translateX(-50%) rotate(0); animation-timing-function:linear; }
+    60% { left:60%; top:-27px; transform:translateX(-50%) rotate(3deg); animation-timing-function:linear; }
+    70% { left:70%; top:-24px; transform:translateX(-50%) rotate(7deg); animation-timing-function:linear; }
+    80% { left:80%; top:-19px; transform:translateX(-50%) rotate(12deg); animation-timing-function:linear; }
+    90% { left:90%; top:-11px; transform:translateX(-50%) rotate(18deg); animation-timing-function:linear; }
+    100% { left:100%; top:-2px; transform:translateX(-50%) rotate(22deg); }
   }
-  @keyframes bike-roll { from { transform:translateX(var(--travel-start)); } to { transform:translateX(var(--travel-end)); } }
+  @keyframes bike-roll { from { left:0; } to { left:100%; } }
+  @keyframes cloud-drift { 0%,24%,100% { opacity:0; } 42%,58% { opacity:.75; } }
   @keyframes wheel-spin { to { rotate:360deg } }
   #btn-scan, #btn-apply-all, #swaps button:not(.bg-slate-700) { background:var(--ink) !important; color:var(--paper) !important; border-color:var(--ink) !important; }
   #btn-scan:hover, #btn-apply-all:hover, #swaps button:not(.bg-slate-700):hover { background:#30302d !important; color:#fff !important; }
@@ -277,10 +292,9 @@
     .flow-stepper { margin-top:6px; padding:12px 0 0; }
     .flow-marker { width:34px; height:34px; }
     .flow-title { font-size:11px; white-space:normal; }
-    .flow-connector { --travel-start:-12px; --travel-end:12px; --travel-rise-start:-8px; --travel-rise-end:8px; flex-basis:clamp(24px,6vw,32px); height:34px; margin:0; }
+    .flow-connector { top:13px; height:34px; }
     .flow-rail, .flow-progress { top:16px; }
     .flow-traveler { top:-3px; width:18px; height:18px; }
-    .flow-connector-bike .flow-traveler { top:-4px; }
     .flow-stepper { max-width:none; }
     .flow-hint { min-height:50px; padding:7px 5px; font-size:10px; }
     #search-shell.is-open { width:min(250px, calc(100vw - 210px)); }
@@ -329,6 +343,7 @@
     </div>
     <div class="flow-connector flow-connector-plane" id="flow-connector-impact" aria-hidden="true">
       <span class="flow-rail"></span><span class="flow-progress"></span>
+      <span class="flow-cloud"><svg viewBox="0 0 24 14"><path fill="currentColor" d="M6.1 12.5a4.1 4.1 0 1 1 .8-8.1A5.4 5.4 0 0 1 17.2 5a3.8 3.8 0 1 1 .7 7.5H6.1Z"/></svg></span>
       <span class="flow-traveler"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="currentColor" d="M47 16 24 12.5 16 2.7c-.5-.6-1.2-.9-2-.7l-.7.2 4.5 10.7H9.5L5 8.4c-.3-.4-.8-.7-1.3-.7h-.8l2.2 7.1L3 22h.8c.5 0 1-.2 1.3-.7l4.5-4.5h8.3l-4.5 10.7.7.2c.8.2 1.5-.1 2-.7l8-9.8L47 16Z"/></svg></span>
     </div>
     <div class="flow-node" data-flow-node="impact">
@@ -339,7 +354,7 @@
     </div>
     <div class="flow-connector flow-connector-bike" id="flow-connector-shopping" aria-hidden="true">
       <span class="flow-rail"></span><span class="flow-progress"></span>
-      <span class="flow-traveler"><svg viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="flow-wheel"><circle cx="7" cy="19" r="5"/><path d="M7 14v10M2 19h10"/></g><g class="flow-wheel"><circle cx="33" cy="19" r="5"/><path d="M33 14v10M28 19h10"/></g><path d="M33 19 26 7 20 19 14 7 7 19h13l6-12M14 7h12M14 7l-3-3H7M26 7l3-3h4M20 19l3 2h3"/></svg></span>
+      <span class="flow-traveler"><svg viewBox="0 0 56 34" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="flow-wheel"><circle cx="8" cy="25" r="6"/><path d="M8 19v12M2 25h12M3.8 20.8l8.4 8.4M12.2 20.8l-8.4 8.4"/></g><g class="flow-wheel"><circle cx="48" cy="25" r="6"/><path d="M48 19v12M42 25h12M43.8 20.8l8.4 8.4M52.2 20.8l-8.4 8.4"/></g><path d="M8 25h21L19 11 8 25M19 11h17l-7 14-10-14M36 11l12 14M19 11l-1-4M15 7h7M36 11l2-4 3-2h5l-2 2-3 1M29 25l4 3 3-1M27 25l2-2 2 2M29 25l-1 3M35 28h3"/></svg></span>
     </div>
     <div class="flow-node" data-flow-node="shopping">
       <button class="flow-button" type="button" data-flow-step="shopping" aria-describedby="flow-hint-shopping" aria-disabled="true">
