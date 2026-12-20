@@ -378,7 +378,7 @@
     </div>
     <div id="scanner" class="relative rounded-xl overflow-hidden receipt text-slate-700 text-[11px] leading-[23px] px-4 py-3 h-72">
       <div class="laser" aria-hidden="true"></div>
-      <div class="text-center font-bold">SUPERMERCADO DEMO · MADRID</div>
+      <div id="receipt-heading" class="text-center font-bold">SUPERMERCADO DEMO · MADRID</div>
       <div class="text-center">CIF B-00000000 · 19/12/2026</div>
       <div id="receipt-lines" class="mt-1"><div class="text-center text-slate-400 mt-10">— insert receipt —</div></div>
     </div>
@@ -815,11 +815,15 @@ document.addEventListener('click', e => {
 
 // ---------- Simulated OCR scanner ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let lastSampleReceiptId = '';
+try { lastSampleReceiptId = localStorage.getItem('basketshift.last-sample-receipt') || ''; } catch {}
 function log(msg) { const el = document.createElement('div'); if (!reduceMotion) el.className = 'fade-in'; el.textContent = '> ' + msg; $('#scan-log').appendChild(el); while ($('#scan-log').children.length > 3) $('#scan-log').firstChild.remove(); }
 $('#btn-scan').onclick = async () => {
   const btn = $('#btn-scan'); btn.disabled = true; btn.classList.add('opacity-60');
   $('#scan-log').innerHTML = '';
-  const dataP = fetch('/api/sample-receipt').then(r => r.json());
+  const receiptUrl = new URL('/api/sample-receipt', window.location.origin);
+  if (lastSampleReceiptId) receiptUrl.searchParams.set('exclude', lastSampleReceiptId);
+  const dataP = fetch(receiptUrl).then(r => r.json());
   $('#receipt-lines').innerHTML = '<div class="text-center text-slate-400 mt-10">scanning…</div>';
   $('#basket').innerHTML = basketSkeleton();
   if (!reduceMotion) {
@@ -829,6 +833,9 @@ $('#btn-scan').onclick = async () => {
     log('Predicting missing Eco-Scores...'); await sleep(800);
   }
   const data = await dataP;
+  lastSampleReceiptId = data.receipt_id || '';
+  try { if (lastSampleReceiptId) localStorage.setItem('basketshift.last-sample-receipt', lastSampleReceiptId); } catch {}
+  if (data.receipt_name) $('#receipt-heading').textContent = `SUPERMERCADO DEMO · MADRID · ${data.receipt_name.toUpperCase()}`;
   $('#scanner').classList.remove('scanning');
   $('#receipt-lines').innerHTML = data.lines.map((l, i) => `<div class="flex justify-between ${reduceMotion ? '' : 'fade-in'}" ${reduceMotion ? '' : `style="animation-delay:${i*50}ms"`}><span>${esc(l.receipt_line)}</span><span>${(1.5 + (i*1.37)%6).toFixed(2)}€</span></div>`).join('');
   const nPred = data.lines.filter(l => l.product.predicted).length;

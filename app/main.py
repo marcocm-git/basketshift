@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -39,20 +40,15 @@ class BasketRequest(BaseModel):
     codes: list[str]
 
 
-# Typical Spanish supermarket receipt lines -> keyword to match in OFF Spain data.
-# (receipt text, regex on accent-stripped product name, prefer an item with MISSING Eco-Score?)
-RECEIPT_LINES = [
-    ("JAMON SERRANO 150G", r"\bjamon\b", False),
-    ("QUESO CURADO", r"\bqueso\b", True),
-    ("CHORIZO EXTRA", r"\bchorizo\b", False),
-    ("CARNE PICADA VACUNO", r"\b(?:carne|vacuno|ternera|hamburguesa|burger)\b", True),
-    ("PATATAS FRITAS", r"\b(?:patatas|chips)\b", False),
-    ("CHOCOLATE NEGRO", r"\bchocolate\b", False),
-    ("MANTEQUILLA", r"\bmantequilla\b", False),
-    ("YOGUR GRIEGO", r"\byogur", True),
-    ("SALCHICHAS", r"\b(?:salchicha|frankfurt)", False),
-    ("ATUN EN ACEITE", r"\batun\b", False),
-]
+# Four simulated receipt baskets. Each uses one product from each selected
+# category, avoiding repeated deli meats, dairy, staples, or snack categories.
+RECEIPT_PROFILES = {
+    "mercado": ("Mercado", ("hams", "fishes", "cheeses", "rices", "chocolates", "vegetable-oils", "canned-foods", "plant-based-foods")),
+    "despensa": ("Despensa", ("poultry", "fishes", "plant-based-milk-alternatives", "pastas", "biscuits", "vegetable-oils", "canned-foods", "plant-based-foods")),
+    "familiar": ("Familiar", ("meats", "fishes", "dairies", "rices", "snacks", "vegetable-oils", "canned-foods", "plant-based-foods")),
+    "merienda": ("Merienda", ("sausages", "fishes", "cheeses", "breakfast-cereals", "chocolates", "vegetable-oils", "canned-foods", "plant-based-foods")),
+}
+RECEIPT_PROFILE_IDS = tuple(RECEIPT_PROFILES)
 NON_FOOD = r"limpiador|crema facial|champ|gel |desodorante|jabon"
 
 
@@ -61,34 +57,49 @@ def _strip_accents(s):
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 
-@lru_cache(maxsize=1)
-def build_sample_receipt() -> list[dict]:
-    """Deterministically pick 8 REAL OFF Spain products for the simulated receipt.
-    Picks high-impact (C/D/E) items, preferring ones with a sensible lower-impact swap, and
-    deliberately includes 2-3 products MISSING an Eco-Score so the live ML predictor triggers."""
+@lru_cache(maxsize=4)
+def build_sample_receipt(profile_id: str) -> list[dict]:
+    """Pick eight varied REAL OFF Spain products for one simulated receipt profile.
+
+    Selects high-impact (C/D/E) items with useful lower-impact swaps and targets
+    two missing Eco-Scores so the live ML predictor is exercised in the demo.
+    """
+    if profile_id not in RECEIPT_PROFILES:
+        raise ValueError(f"Unknown receipt profile: {profile_id}")
     bs = engine()
     df = bs.df.iloc[:bs.local_catalog_count]
     name = df["product_name"].str.lower().map(_strip_accents)
     used: set[str] = set()
     lines: list[dict] = []
-    for label, pattern, want_missing in RECEIPT_LINES:
-        if len(lines) >= 8:
-            break
-        m = df[name.str.contains(pattern, regex=True) & ~name.str.contains(NON_FOOD, regex=True)
+    missing_selected = 0
+    categories = RECEIPT_PROFILES[profile_id][1]
+    for category in categories:
+        m = df[(df["main_category"] == category) & ~name.str.contains(NON_FOOD, regex=True)
                & ~df["code"].isin(used) & df["effective_grade"].isin(["c", "d", "e"])]
         if m.empty:
             continue
-        best, best_key = None, None
-        for code, grade in zip(m["code"].head(15), m["ecoscore_grade"].head(15)):
+        want_missing = missing_selected < 2
+        if want_missing:
+            missing_candidates = m[m["ecoscore_grade"] == "missing"]
+            candidates = missing_candidates if not missing_candidates.empty else m
+        else:
+            known_candidates = m[m["ecoscore_grade"] != "missing"]
+            candidates = known_candidates if not known_candidates.empty else m
+        scored: list[tuple[tuple[bool, float, float], str, str]] = []
+        candidates = candidates.head(20)
+        for code, grade in zip(candidates["code"], candidates["ecoscore_grade"]):
             swap = bs.best_swap(code)
-            key = (swap is not None, (grade == "missing") == want_missing,
-                   swap["co2_saved"] if swap else 0, swap["similarity"] if swap else 0)
-            if best_key is None or key > best_key:
-                best, best_key = code, key
+            key = (swap is not None, swap["co2_saved"] if swap else 0,
+                   swap["similarity"] if swap else 0)
+            scored.append((key, code, grade))
+        scored.sort(reverse=True)
+        _, best, best_grade = random.choice(scored[:min(3, len(scored))])
+        if best_grade == "missing":
+            missing_selected += 1
         used.add(best)
         p = bs.product(best)
         # Receipt text derived from the matched real product so label and item always agree.
-        lines.append({"receipt_line": _strip_accents(p["product_name"]).upper()[:24] or label, "product": p})
+        lines.append({"receipt_line": _strip_accents(p["product_name"]).upper()[:24], "product": p})
     return lines
 
 
@@ -137,9 +148,13 @@ def status() -> dict:
 
 
 @app.get("/api/sample-receipt")
-def sample_receipt() -> dict:
-    lines = build_sample_receipt()
-    return {"store": "SUPERMERCADO DEMO - MADRID", "simulated_ocr": True, "lines": lines,
+def sample_receipt(exclude: str | None = None) -> dict:
+    """Return a randomized receipt profile, avoiding the last one when requested."""
+    choices = [profile_id for profile_id in RECEIPT_PROFILE_IDS if profile_id != exclude]
+    profile_id = random.choice(choices or list(RECEIPT_PROFILE_IDS))
+    lines = build_sample_receipt(profile_id)
+    return {"store": "SUPERMERCADO DEMO - MADRID", "receipt_id": profile_id,
+            "receipt_name": RECEIPT_PROFILES[profile_id][0], "simulated_ocr": True, "lines": lines,
             "codes": [l["product"]["code"] for l in lines]}
 
 
