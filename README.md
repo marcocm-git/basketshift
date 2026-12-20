@@ -1,25 +1,25 @@
 # BasketShift — Pareto Grocery Carbon Optimizer & Missing Eco-Score Predictor
 
-AI grocery basket optimizer for shoppers in Spain. It predicts **missing Eco-Scores** with ML, finds direct lower-impact food substitutes from the worldwide Open Food Facts target pool, and includes a clearly **simulated** supermarket filter and shopping split.
+AI grocery basket optimizer for shoppers in Spain. It predicts **missing Eco-Scores** with ML, finds direct lower-impact food substitutes from included Spain data and—when fetched—the worldwide Open Food Facts target pool, and includes a clearly **simulated** supermarket filter and shopping split.
 
-## Quickstart (≈2 min)
+## Quickstart (local demo)
 
-Current working environment: Python 3.14.2 and scikit-learn 1.10.0 on Windows. The commands below work from the repository root; the virtual environment may be activated first or its Python executable used directly.
+**Windows:** double-click `run_basketshift.bat`. On first run it creates a virtual environment and installs the dependencies; then it starts the app. Open <http://127.0.0.1:8000> and keep the terminal window open while using it. Press Ctrl+C in that window to stop the server. Python 3.14 is recommended; Python 3.10 or newer is required.
+
+**macOS/Linux:** from the repository root, run:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate           # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-python scripts/fetch_data.py        # real Open Food Facts Spain data -> data/processed/off_spain_clean.csv
-python scripts/fetch_world_candidates.py  # official full-world export -> compact real A/B target catalog
-python scripts/train_and_eval.py    # baseline vs RandomForest -> models/, reports/
-python smoke_test.py                # end-to-end PASS/FAIL (exit 0 on success)
-python -m pytest tests/ -q          # unit tests for the recommender + Pareto logic
-uvicorn app.main:app --reload       # open http://127.0.0.1:8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Use `python scripts/fetch_data.py --pages 2` to fetch more Spain source products, or `--use-cache` to rebuild from the cached raw JSON without network access. The worldwide candidate import streams Open Food Facts' official bulk export (about 1.5 GB compressed at the time of writing) and keeps categorized products with a real A/B Eco-Score. It does not scrape the rate-limited search API.
+Then open <http://127.0.0.1:8000> and keep the terminal open while using the app.
+
+The Spain sample data and trained model are included, so the app runs locally without fetching data. To enable the larger worldwide swap-target catalog, optionally run `python scripts/fetch_world_candidates.py`; it downloads and processes Open Food Facts' official bulk export (about 1.5 GB compressed at the time of writing). The import keeps categorized products with a real A/B Eco-Score and does not scrape the rate-limited search API. The generated catalog is intentionally not included in Git.
+
+To run tests or regenerate the model, use `python -m pytest tests/ -q`, `python smoke_test.py`, or `python scripts/train_and_eval.py` after installing the dependencies.
 
 > **Model / scikit-learn version gotcha.** `models/ecoscore_model.joblib` is a pickled
 > scikit-learn model. A pickle trained on one sklearn version may fail to unpickle on a

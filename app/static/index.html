@@ -891,7 +891,6 @@ async function analyze() {
     invalidateStorePlan();
     renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
     renderFlowStep();
-    await setFlowStep('impact', { animate: false, scroll: true });
   } catch (error) {
     impactConnector.classList.remove('is-traveling');
     showToast(error.message || 'Could not analyze this basket.', 'fa-circle-exclamation');
