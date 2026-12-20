@@ -108,9 +108,10 @@
       animation: none;
       transition: none;
     }
-    .flow-marker, .flow-progress, .flow-traveler, .flow-cloud { animation:none !important; transition:none !important; }
-    .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
-    .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { opacity:.75; }
+    .flow-marker, .flow-marker-fill, .flow-progress, .flow-traveler, .flow-cloud { animation:none !important; transition:none !important; }
+    .flow-node.is-building .flow-marker-fill { transform:scaleY(.8); }
+    .flow-connector.is-traveling .flow-traveler { opacity:1; }
+    .flow-connector-plane.is-traveling .flow-cloud { opacity:.75; }
     /* .tactile keeps its color/border fades; only the press-scale transform is dropped. */
     .tactile:active { transform: none; }
   }
@@ -188,42 +189,42 @@
   .flow-node[data-flow-node="basket"] { grid-column:1; }
   .flow-node[data-flow-node="impact"] { grid-column:2; }
   .flow-node[data-flow-node="shopping"] { grid-column:3; }
-  .flow-button { display:flex; width:100%; flex-direction:column; align-items:center; gap:7px; padding:0 4px; color:#807872; background:none; border:0; cursor:pointer; }
-  .flow-marker { position:relative; z-index:3; width:38px; height:38px; display:grid; place-items:center; border:1px solid #d6cec7; border-radius:50%; background:var(--paper-raised); color:#69635f; font:600 12px/1 "Sofia Sans",sans-serif; transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s var(--ease-out-quart); }
-  .flow-eco-leaf { position:absolute; left:50%; top:-12px; width:12px; height:12px; color:var(--leaf); transform:translateX(-50%); }
+  .flow-button { position:relative; display:flex; width:100%; flex-direction:column; align-items:center; gap:7px; padding:0 4px; color:#807872; background:none; border:0; cursor:pointer; }
+  .flow-marker { position:relative; z-index:3; width:38px; height:38px; display:grid; place-items:center; overflow:hidden; border:1px solid #d6cec7; border-radius:50%; background:var(--paper-raised); color:#69635f; font:600 12px/1 "Sofia Sans",sans-serif; transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s var(--ease-out-quart); }
+  .flow-marker-fill { position:absolute; inset:0; z-index:0; border-radius:inherit; background:var(--leaf-soft); transform:scaleY(0); transform-origin:bottom; will-change:transform; }
+  .flow-marker-number { position:relative; z-index:1; }
+  .flow-node.is-building .flow-marker-fill { animation:flow-marker-fill 1.6s cubic-bezier(.16,.84,.44,1) forwards; }
+  .flow-node.is-current .flow-marker-fill { background:var(--ink); transform:scaleY(1); transition:transform .18s var(--ease-out-quart); }
+  @keyframes flow-marker-fill { to { transform:scaleY(.8); } }
+  .flow-eco-leaf { position:absolute; left:50%; top:-12px; width:12px; height:12px; z-index:4; color:var(--leaf); transform:translateX(-50%); }
   .flow-eco-leaf svg { display:block; width:100%; height:100%; }
   .flow-title { font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap; }
   .flow-node.is-current .flow-button, .flow-node.is-complete .flow-button { color:var(--ink); }
   .flow-node.is-current .flow-marker { color:#fff; background:var(--ink); border-color:var(--ink); transform:scale(1.05); }
   .flow-node.is-complete .flow-marker { color:var(--ink); background:var(--leaf-soft); border-color:#b7cbb4; }
-  .flow-node.is-building .flow-marker { background:linear-gradient(to top,var(--leaf-soft) 80%,var(--paper-raised) 80%); animation:flow-marker-fill 2.1s linear forwards; }
-  @keyframes flow-marker-fill { from { background:linear-gradient(to top,var(--leaf-soft) 0%,var(--paper-raised) 0%); } to { background:linear-gradient(to top,var(--leaf-soft) 80%,var(--paper-raised) 80%); } }
   .flow-button:hover .flow-marker { transform:translateY(-2px); }
   .flow-button[aria-disabled="true"] { cursor:not-allowed; }
   .flow-button[aria-disabled="true"] .flow-marker { opacity:.62; }
   .flow-hint { width:min(250px,100%); min-height:42px; margin:10px auto 0; padding:8px 11px; border:1px solid #e8e2dc; border-radius:14px; background:rgba(255,255,255,.72); color:#69635f; font-size:11px; line-height:1.25; }
   .flow-node.is-current .flow-hint { display:none; }
   .flow-connector { position:absolute; top:18px; z-index:0; width:33.333333%; height:38px; margin:0; }
-  .flow-connector-plane { --flow-travel-duration:1.5s; --flow-rail-duration:.65s; }
-  .flow-connector-bike { --flow-travel-duration:2.1s; --flow-rail-duration:.75s; }
+  .flow-connector-plane { --flow-travel-duration:1.5s; --flow-rail-duration:1.5s; }
+  .flow-connector-bike { --flow-travel-duration:1.8s; --flow-rail-duration:1.8s; }
   #flow-connector-impact { left:calc(16.666667% + 19px); width:calc(33.333333% - 38px); }
   #flow-connector-shopping { left:calc(50% + 19px); width:calc(33.333333% - 38px); }
   .flow-rail { position:absolute; left:0; right:0; top:18px; height:2px; background:repeating-linear-gradient(90deg,#cfc7c0 0 5px,transparent 5px 10px); }
-  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); transition:clip-path var(--flow-rail-duration,.65s) linear; }
-  .flow-connector.is-preview .flow-progress, .flow-connector.is-traveling .flow-progress { clip-path:inset(0 0 0 0); }
-  .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
-  .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); }
+  .flow-progress { position:absolute; left:0; top:18px; width:100%; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 10px); clip-path:inset(0 100% 0 0); will-change:clip-path; transition:clip-path var(--flow-rail-duration,.65s) linear; }
+  .flow-connector.is-traveling .flow-progress, .flow-connector.is-complete .flow-progress { clip-path:inset(0 0 0 0); }
+  .flow-traveler { position:absolute; left:0; top:-2px; width:20px; height:20px; color:var(--ink); opacity:0; transform:translateX(-50%); will-change:left,top,transform; }
   .flow-connector-bike .flow-traveler { top:-11px; width:34px; height:34px; }
   .flow-traveler svg { display:block; width:100%; height:100%; overflow:visible; }
   .flow-traveler img { display:block; width:100%; height:100%; object-fit:contain; color:var(--ink); opacity:.62; }
   .flow-cloud { position:absolute; left:50%; top:-34px; width:22px; height:14px; color:#aaa39b; opacity:0; transform:translateX(-50%); }
   .flow-cloud svg { display:block; width:100%; height:100%; }
-  .flow-connector-plane.is-preview .flow-cloud, .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift 1.5s ease-out both; }
-  .flow-connector.is-preview .flow-traveler, .flow-connector.is-traveling .flow-traveler { opacity:1; }
-  .flow-connector-plane.is-preview .flow-traveler { animation:plane-flight 1.65s cubic-bezier(.45,.05,.55,.95) both; }
-  .flow-connector-bike.is-preview .flow-traveler { animation:bike-roll 2.25s cubic-bezier(.4,.05,.25,1) both; }
-  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight 1.5s cubic-bezier(.45,.05,.55,.95) both; }
-  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll 2.1s cubic-bezier(.4,.05,.25,1) both; }
+  .flow-connector-plane.is-traveling .flow-cloud { animation:cloud-drift var(--flow-travel-duration) ease-out both; }
+  .flow-connector.is-traveling .flow-traveler { opacity:1; }
+  .flow-connector-plane.is-traveling .flow-traveler { animation:plane-flight var(--flow-travel-duration) cubic-bezier(.45,.05,.55,.95) both; }
+  .flow-connector-bike.is-traveling .flow-traveler { animation:bike-roll var(--flow-travel-duration) cubic-bezier(.4,.05,.25,1) both; }
   @keyframes plane-flight {
     0% { left:0; top:-2px; transform:translateX(-50%) rotate(-22deg); animation-timing-function:linear; }
     10% { left:10%; top:-11px; transform:translateX(-50%) rotate(-18deg); animation-timing-function:linear; }
@@ -340,7 +341,7 @@
   <nav id="flow-stepper" class="flow-stepper" aria-label="BasketShift shopping journey">
     <div class="flow-node is-current" data-flow-node="basket">
       <button class="flow-button" type="button" data-flow-step="basket" aria-current="step" aria-describedby="flow-hint-basket">
-        <span class="flow-marker">01</span><span class="flow-title">Basket</span>
+        <span class="flow-marker"><span class="flow-marker-fill" aria-hidden="true"></span><span class="flow-marker-number">01</span></span><span class="flow-title">Basket</span>
       </button>
       <p class="flow-hint" id="flow-hint-basket" hidden>Add items with search or the demo receipt.</p>
     </div>
@@ -351,7 +352,7 @@
     </div>
     <div class="flow-node" data-flow-node="impact">
       <button class="flow-button" type="button" data-flow-step="impact" aria-describedby="flow-hint-impact" aria-disabled="true">
-        <span class="flow-marker">02</span><span class="flow-title">Impact &amp; swaps</span>
+        <span class="flow-marker"><span class="flow-marker-fill" aria-hidden="true"></span><span class="flow-marker-number">02</span></span><span class="flow-title">Impact &amp; swaps</span>
       </button>
       <p class="flow-hint" id="flow-hint-impact">See your basket footprint and lower-impact alternatives.</p>
     </div>
@@ -361,7 +362,7 @@
     </div>
     <div class="flow-node" data-flow-node="shopping">
       <button class="flow-button" type="button" data-flow-step="shopping" aria-describedby="flow-hint-shopping" aria-disabled="true">
-        <span class="flow-marker">03<span class="flow-eco-leaf" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M14.5 1.5C7.1 1.8 2.5 3.8 2.5 8a4.2 4.2 0 0 0 4.2 4.2c4.1 0 6.4-4.5 7.8-10.7ZM2.5 13.5l7-6.2"/></svg></span></span><span class="flow-title">Shopping split</span>
+        <span class="flow-marker"><span class="flow-marker-fill" aria-hidden="true"></span><span class="flow-marker-number">03</span></span><span class="flow-eco-leaf" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M14.5 1.5C7.1 1.8 2.5 3.8 2.5 8a4.2 4.2 0 0 0 4.2 4.2c4.1 0 6.4-4.5 7.8-10.7ZM2.5 13.5l7-6.2"/></svg></span><span class="flow-title">Shopping split</span>
       </button>
       <p class="flow-hint" id="flow-hint-shopping">Compare a simulated split across up to three supermarkets.</p>
     </div>
@@ -541,7 +542,9 @@ function showToast(msg, icon = 'fa-circle-check') {
 
 // ---------- Journey stepper ----------
 const FLOW_ORDER = ['basket', 'impact', 'shopping'];
+const FLOW_LOAD_THRESHOLD_MS = 1800;
 let flowTransitionId = 0;
+let flowTransitionTarget = null;
 const flowCompletedTransitions = new Set();
 function renderFlowStep() {
   const activeIndex = FLOW_ORDER.indexOf(state.flowStep);
@@ -569,11 +572,6 @@ function renderFlowStep() {
   $('#flow-connector-impact').classList.toggle('is-complete', activeIndex > 0 || flowCompletedTransitions.has(0));
   $('#flow-connector-shopping').classList.toggle('is-complete', activeIndex > 1 || flowCompletedTransitions.has(1));
 }
-function previewFlow(step, enabled) {
-  const connector = step === 'impact' ? $('#flow-connector-impact')
-    : step === 'shopping' ? $('#flow-connector-shopping') : null;
-  if (connector) connector.classList.toggle('is-preview', enabled);
-}
 async function setFlowStep(step, { animate = true, scroll = true } = {}) {
   const targetIndex = FLOW_ORDER.indexOf(step);
   if (targetIndex < 0) return false;
@@ -581,23 +579,27 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
     showToast('Add products and run the impact analysis first.', 'fa-circle-info');
     return false;
   }
+  if (flowTransitionTarget === step) return false;
+  const transitionStartedAt = performance.now();
   const shoppingPlan = step === 'shopping' ? buildStorePlan() : null;
   if (step === state.flowStep) {
     flowTransitionId++;
+    flowTransitionTarget = null;
     document.querySelector('[data-flow-node="shopping"]').classList.remove('is-building');
-    document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
+    document.querySelectorAll('.flow-connector').forEach(connector => connector.classList.remove('is-traveling'));
     renderFlowStep();
     return true;
   }
 
   const runId = ++flowTransitionId;
+  flowTransitionTarget = step;
   const shoppingNode = document.querySelector('[data-flow-node="shopping"]');
   shoppingNode.classList.remove('is-building');
   if (step === 'shopping' && !state.storePlan) shoppingNode.classList.add('is-building');
   renderFlowStep();
   const currentIndex = FLOW_ORDER.indexOf(state.flowStep);
   const connectors = [$('#flow-connector-impact'), $('#flow-connector-shopping')];
-  connectors.forEach(connector => connector.classList.remove('is-traveling', 'is-preview'));
+  connectors.forEach(connector => connector.classList.remove('is-traveling'));
   if (animate && !reduceMotion && targetIndex > currentIndex) {
     for (let index = currentIndex; index < targetIndex; index++) {
       const connector = connectors[index];
@@ -617,21 +619,37 @@ async function setFlowStep(step, { animate = true, scroll = true } = {}) {
   }
   if (runId !== flowTransitionId) return false;
   if (shoppingPlan) {
-    await shoppingPlan;
+    const remaining = Math.max(0, FLOW_LOAD_THRESHOLD_MS - (performance.now() - transitionStartedAt));
+    if (remaining > 0) {
+      await Promise.race([shoppingPlan, new Promise(resolve => setTimeout(resolve, remaining))]);
+    }
     if (runId !== flowTransitionId) return false;
-    shoppingNode.classList.remove('is-building');
+    const requestStillRunning = storePlanPromise && storePlanPromiseKey === JSON.stringify(finalBasketCodes());
+    if (requestStillRunning) {
+      shoppingPlan.then(() => {
+        if (state.flowStep === 'shopping') {
+          shoppingNode.classList.remove('is-building');
+          renderFlowStep();
+        }
+      });
+    } else {
+      shoppingNode.classList.remove('is-building');
+    }
   }
   state.flowStep = step;
+  flowTransitionTarget = null;
   renderFlowStep();
-  if (scroll) $('#flow-stepper').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  if (scroll) {
+    const stepper = $('#flow-stepper');
+    const bounds = stepper.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      stepper.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
   return true;
 }
 document.querySelectorAll('[data-flow-step]').forEach(button => {
   const step = button.dataset.flowStep;
-  button.addEventListener('pointerenter', () => previewFlow(step, true));
-  button.addEventListener('pointerleave', () => previewFlow(step, false));
-  button.addEventListener('focus', () => previewFlow(step, true));
-  button.addEventListener('blur', () => previewFlow(step, false));
   button.addEventListener('click', () => setFlowStep(step));
 });
 renderFlowStep();
@@ -849,12 +867,39 @@ $('#btn-scan').onclick = async () => {
 $('#btn-analyze').onclick = () => analyze();
 async function analyze() {
   if (!state.basket.length) return;
-  const res = await fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) });
-  state.analysis = await res.json(); state.applied.clear(); state.showAllSwaps = false;
-  invalidateStorePlan();
-  renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
+  const impactNode = document.querySelector('[data-flow-node="impact"]');
+  const impactConnector = $('#flow-connector-impact');
+  const analyzeButton = $('#btn-analyze');
+  analyzeButton.disabled = true;
+  impactNode.classList.add('is-building');
   renderFlowStep();
-  await setFlowStep('impact', { animate: true, scroll: true });
+  const planeDuration = Number.parseFloat(getComputedStyle(impactConnector).getPropertyValue('--flow-travel-duration')) * 1000;
+  const animatePlane = !reduceMotion && !flowCompletedTransitions.has(0);
+  if (animatePlane) impactConnector.classList.add('is-traveling');
+  const planeTravel = animatePlane ? new Promise(resolve => setTimeout(resolve, planeDuration)) : Promise.resolve();
+  try {
+    const analysisRequest = fetch('/api/analyze-basket', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ codes: state.basket.map(p => p.code) }) }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Could not analyze this basket');
+      return data;
+    });
+    const [analysis] = await Promise.all([analysisRequest, planeTravel]);
+    impactConnector.classList.remove('is-traveling');
+    impactConnector.classList.add('is-complete');
+    flowCompletedTransitions.add(0);
+    state.analysis = analysis; state.applied.clear(); state.showAllSwaps = false;
+    invalidateStorePlan();
+    renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
+    renderFlowStep();
+    await setFlowStep('impact', { animate: false, scroll: true });
+  } catch (error) {
+    impactConnector.classList.remove('is-traveling');
+    showToast(error.message || 'Could not analyze this basket.', 'fa-circle-exclamation');
+  } finally {
+    impactNode.classList.remove('is-building');
+    analyzeButton.disabled = !state.basket.length;
+    renderFlowStep();
+  }
 }
 
 function allSwaps() { return [...(state.analysis?.pareto_swaps || []), ...(state.analysis?.other_swaps || [])]; }
