@@ -6,7 +6,9 @@ AI grocery basket optimizer for shoppers in Spain. It predicts **missing Eco-Sco
 
 **Windows:** double-click `run_basketshift.bat`. On first run it creates a virtual environment and installs the dependencies; then it starts the app. Open <http://127.0.0.1:8000> and keep the terminal window open while using it. Press Ctrl+C in that window to stop the server. Python 3.14 is recommended; Python 3.10 or newer is required.
 
-**macOS/Linux:** from the repository root, run:
+**macOS:** double-click `run_basketshift.command`. It opens Terminal, creates a virtual environment and installs dependencies on first run, then starts the app. Open <http://127.0.0.1:8000> and keep the Terminal window open. Press Control+C to stop the server. If macOS blocks the first launch, Control-click the file and choose Open.
+
+**Linux:** from the repository root, run:
 
 ```bash
 python3 -m venv .venv
