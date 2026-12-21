@@ -92,8 +92,9 @@ def _load_model(model_path: Path):
     except Exception as exc:  # noqa: BLE001 - unpickling fails with several error types
         import subprocess
         import sys
-        print(f"The saved model does not load under this scikit-learn ({type(exc).__name__}). "
-              "Retraining it for this environment, about 20 seconds...", flush=True)
+        print("\nBasketShift is rebuilding its Eco-Score model for this Python setup.\n"
+              "This happens once and takes about 30 seconds. Nothing is wrong: the saved model was\n"
+              f"written by a different scikit-learn version ({type(exc).__name__}). Progress:\n", flush=True)
         subprocess.run([sys.executable, str(ROOT / "scripts" / "train_and_eval.py")], check=True)
         return joblib.load(model_path)
 

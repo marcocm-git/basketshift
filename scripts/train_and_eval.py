@@ -15,6 +15,7 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl")
 
 import json  # noqa: E402
 import sys  # noqa: E402
+import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import joblib  # noqa: E402
@@ -72,7 +73,17 @@ def build_pipeline(clf=None) -> Pipeline:
     return Pipeline([("pre", pre), ("clf", clf)])
 
 
-def cross_validate(X: pd.DataFrame, y: pd.Series, n_splits: int = 5, n_repeats: int = 3) -> dict:
+def progress(done: int, total: int, started: float, label: str) -> None:
+    """One-line progress bar with a time estimate, so a retrain is never mistaken for a hang."""
+    elapsed = time.time() - started
+    left = f"about {elapsed / done * (total - done):.0f}s left" if 0 < done < total else ("done" if done else "starting")
+    bar = "#" * round(24 * done / total)
+    end = "\r" if sys.stdout.isatty() and done < total else "\n"
+    print(f"  [{bar:<24}] {done:>2}/{total} {label:<22} {left:<16}", end=end, flush=True)
+
+
+def cross_validate(X: pd.DataFrame, y: pd.Series, n_splits: int = 5, n_repeats: int = 3,
+                   on_fold=None) -> dict:
     """Score baseline, RandomForest and a linear alternative on identical folds.
 
     Every model is refit from scratch inside each fold, so TF-IDF vocabularies and
@@ -91,6 +102,8 @@ def cross_validate(X: pd.DataFrame, y: pd.Series, n_splits: int = 5, n_repeats: 
             pred = copy.deepcopy(estimator).fit(X.iloc[train], y.iloc[train]).predict(X.iloc[test])
             scores[key].append((accuracy_score(y.iloc[test], pred),
                                 f1_score(y.iloc[test], pred, average="macro", labels=GRADES, zero_division=0)))
+        if on_fold:
+            on_fold()
     arrays = {key: np.array(values) for key, values in scores.items()}
     lift = arrays["random_forest"][:, 0] - arrays["baseline"][:, 0]
     return {
@@ -150,6 +163,10 @@ def main() -> None:
     y = labelled["ecoscore_grade"]
     print(f"Labelled products: {len(labelled)} / {len(df)}")
 
+    # 17 steps: the holdout fit, 15 cross-validation splits and the final refit.
+    started, total, done = time.time(), 17, 0
+    progress(done, total, started, "holdout split")
+
     X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
 
     base = CategoryMajorityBaseline().fit(X_tr, y_tr)
@@ -166,7 +183,15 @@ def main() -> None:
                      "accuracy": round(accuracy_score(y_te, ym), 4),
                      "macro_f1": round(f1_score(y_te, ym, average="macro", labels=GRADES, zero_division=0), 4)},
     }
-    cv = cross_validate(X, y)
+    done += 1
+    progress(done, total, started, "cross-validation")
+
+    def fold_done() -> None:
+        nonlocal done
+        done += 1
+        progress(done, total, started, "cross-validation" if done < total - 1 else "final model")
+
+    cv = cross_validate(X, y, on_fold=fold_done)
     results = {
         "dataset": {"total_products": int(len(df)),
                     "labelled_products": int(len(labelled)),
@@ -189,6 +214,7 @@ def main() -> None:
     # Refit on all labelled data for deployment.
     final = build_pipeline().fit(X, y)
     joblib.dump(final, MODEL_PATH)
+    progress(total, total, started, "model saved")
 
     print(f"Baseline  acc={metrics['baseline']['accuracy']:.3f}  macroF1={metrics['baseline']['macro_f1']:.3f}")
     print(f"AI model  acc={metrics['ai_model']['accuracy']:.3f}  macroF1={metrics['ai_model']['macro_f1']:.3f}")

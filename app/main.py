@@ -28,6 +28,7 @@ def engine() -> BasketShift:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     engine()  # warm up: load data, model, swap index
+    print("\nBasketShift is ready. Open the address shown below in your browser.\n", flush=True)
     yield
 
 

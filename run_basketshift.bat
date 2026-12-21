@@ -21,7 +21,8 @@ if not exist ".venv\.basketshift-ready" (
 )
 
 echo.
-echo BasketShift is starting at http://127.0.0.1:8000
+echo BasketShift is starting. This can take up to a minute the first time.
+echo When you see BasketShift is ready, open http://127.0.0.1:8000
 echo Keep this window open while using the app. Press Ctrl+C to stop.
 echo.
 ".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
