@@ -397,15 +397,15 @@
       <div class="flex items-center gap-2 flex-wrap">
         <label for="store-filter" class="text-[11px] text-slate-500">Filter search by</label>
         <select id="store-filter" aria-label="Filter search results by supermarket"><option value="">All supermarkets</option></select>
+        <button id="btn-analyze" class="tactile hv-emerald w-full sm:w-auto px-5 py-2.5 rounded-lg border border-emerald-400/50 text-emerald-300 font-semibold text-sm disabled:opacity-40" disabled>
+          <i class="fa-solid fa-wand-magic-sparkles mr-2" aria-hidden="true"></i>Run Pareto Optimizer
+        </button>
       </div>
     </div>
     <p class="text-[10px] text-slate-500 mb-3">Supermarket availability and prices are simulated for this Spain demo—not live offers.</p>
     <div id="basket" class="divide-y divide-slate-800">
       <div class="text-slate-500 text-sm py-10 text-center">Scan a receipt or search to add products.</div>
     </div>
-    <button id="btn-analyze" class="tactile hv-emerald mt-4 px-5 py-2.5 rounded-lg border border-emerald-400/50 text-emerald-300 font-semibold text-sm disabled:opacity-40" disabled>
-      <i class="fa-solid fa-wand-magic-sparkles mr-2" aria-hidden="true"></i>Run Pareto Optimizer
-    </button>
   </div>
 
   <!-- Dashboard -->
@@ -860,14 +860,14 @@ $('#btn-scan').onclick = async () => {
   log(`Done: ${data.lines.length} items matched, ${nPred} Eco-Scores predicted by AI.`);
   state.basket = data.lines.map(l => l.product); invalidateAnalysis();
   renderBasket(); btn.disabled = false; btn.classList.remove('opacity-60');
-  analyze();
+  analyze({ animate: false });  // quiet: the plane flies when the user moves on to step 2
 };
 
 // ---------- Analysis / Pareto ----------
-// The button both runs the analysis and moves on to step 2; the automatic analysis after a
-// receipt scan stays on step 1 so the basket can still be edited.
+// The button runs the analysis, plays the plane and moves on to step 2. The automatic analysis
+// after a receipt scan is silent and stays on step 1 so the basket can still be edited.
 $('#btn-analyze').onclick = async () => { await analyze(); if (state.analysis) setFlowStep('impact'); };
-async function analyze() {
+async function analyze({ animate = true } = {}) {
   if (!state.basket.length) return;
   const impactNode = document.querySelector('[data-flow-node="impact"]');
   const impactConnector = $('#flow-connector-impact');
@@ -876,7 +876,7 @@ async function analyze() {
   impactNode.classList.add('is-building');
   renderFlowStep();
   const planeDuration = Number.parseFloat(getComputedStyle(impactConnector).getPropertyValue('--flow-travel-duration')) * 1000;
-  const animatePlane = !reduceMotion && !flowCompletedTransitions.has(0);
+  const animatePlane = animate && !reduceMotion && !flowCompletedTransitions.has(0);
   if (animatePlane) impactConnector.classList.add('is-traveling');
   const planeTravel = animatePlane ? new Promise(resolve => setTimeout(resolve, planeDuration)) : Promise.resolve();
   try {
@@ -887,8 +887,7 @@ async function analyze() {
     });
     const [analysis] = await Promise.all([analysisRequest, planeTravel]);
     impactConnector.classList.remove('is-traveling');
-    impactConnector.classList.add('is-complete');
-    flowCompletedTransitions.add(0);
+    if (animate) { impactConnector.classList.add('is-complete'); flowCompletedTransitions.add(0); }
     state.analysis = analysis; state.applied.clear(); state.showAllSwaps = false;
     invalidateStorePlan();
     renderSwaps(); renderContributors(); renderRecipes(); renderBasket(); updateKpis(true);
