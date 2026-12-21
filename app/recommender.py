@@ -209,6 +209,12 @@ class BasketShift:
         same_coarse = np.array([COARSE_CATEGORY.get(category) == coarse for category in categories])
         return candidates[same_category | same_coarse]
 
+    def _shared_specific_tags(self, source_idx: int, target_idx: int, limit: int = 3) -> list[str]:
+        """The product-type tags that made this pair eligible, rarest (most specific) first."""
+        shared = (self._category_tag_sets[source_idx] & self._category_tag_sets[target_idx]
+                  - NON_SUBSTITUTE_ANCESTORS)
+        return sorted(shared, key=lambda tag: (len(self._specific_tag_to_indices.get(tag, ())), tag))[:limit]
+
     def _similarities(self, source_idx: int, candidates: np.ndarray) -> np.ndarray:
         """Score compatible candidates using the cached sparse global matrix."""
         return cosine_similarity(self.matrix[source_idx], self.matrix[candidates]).ravel()
@@ -302,7 +308,7 @@ class BasketShift:
             tiers.append(("same_coarse", coarse_vec == src_coarse))
 
         sims = self._similarities(idx, cand)
-        for _tier, mask in tiers:
+        for tier, mask in tiers:
             # Gate candidacy on the RAW cosine threshold FIRST: a tier is only
             # "satisfied" when it holds an above-threshold candidate. The bonus
             # must never pull a sub-threshold candidate past the gate.
@@ -318,7 +324,9 @@ class BasketShift:
             before = CO2_PROXY[src["effective_grade"]]
             return {"from": self._row_dict(idx), "to": target,
                     "similarity": round(float(sims[best]), 3),
-                    "co2_saved": round(before - target["co2e_kg"], 2)}
+                    "co2_saved": round(before - target["co2e_kg"], 2),
+                    "why": {"shared_tags": self._shared_specific_tags(idx, int(cand[best])),
+                            "tier": tier}}
         # No compatible match above threshold - stay honest, no swap.
         return None
 

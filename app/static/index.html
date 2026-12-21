@@ -1097,6 +1097,7 @@ function renderSwaps() {
         <div class="flex-1 flex items-center gap-2 min-w-0">${img(s.to)}${gradeBadge(s.to.effective_grade)}<div class="min-w-0"><div class="truncate text-sm">${esc(s.to.product_name)}</div><div class="text-[11px] text-slate-500 truncate">${esc(s.to.brands)}</div></div></div>
         <button class="tactile shrink-0 text-xs px-3 py-2 min-h-[44px] rounded-lg font-bold ${done ? 'bg-slate-700 text-slate-300' : 'bg-emerald-400 text-slate-950 hv-mint'}" onclick="toggleSwap('${esc(s.from.code)}')" aria-label="${done ? 'Undo swap' : 'Apply swap'} for ${esc(s.from.product_name)}">${done ? '<i class="fa-solid fa-rotate-left mr-1" aria-hidden="true"></i>Undo' : '<i class="fa-solid fa-check mr-1" aria-hidden="true"></i>Apply Swap'}</button>
       </div>
+      ${s.why && s.why.shared_tags.length ? `<div class="mt-3 flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400"><i class="fa-solid fa-circle-question text-emerald-400" aria-hidden="true"></i><span>Why this swap: both are</span>${s.why.shared_tags.map(t => `<span class="px-2 py-0.5 rounded-full border border-emerald-400/40 text-emerald-300">${esc(t.replace(/-/g, ' '))}</span>`).join('')}<span>· official ${esc((s.to.effective_grade || '').toUpperCase())} grade, not an AI estimate</span></div>` : ''}
     </div>`; }).join('');
 }
 $('#btn-more-swaps').onclick = () => { state.showAllSwaps = !state.showAllSwaps; renderSwaps(); };
