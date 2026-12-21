@@ -273,7 +273,7 @@
   #swaps > div { background:#fff !important; border-color:#e2dcd6 !important; border-radius:24px !important; }
   #swaps > div:has(.applied) { background:#edf3eb !important; border-color:#b7cbb4 !important; }
   #swaps button, #btn-apply-all { border-radius:999px !important; min-height:44px; padding:0 18px !important; }
-  #btn-scan, #btn-analyze, #btn-analyze-bottom { border-radius:20px !important; min-height:50px; }
+  #btn-scan, #btn-analyze, #btn-analyze-bottom, #btn-to-shopping { border-radius:20px !important; min-height:50px; }
   .sr-item:hover, .sr-item.active { background:#f1eee9 !important; }
   #dashboard { scroll-margin-top:108px; }
   #shopping-split { scroll-margin-top:108px; }
@@ -446,6 +446,11 @@
       </div>
       <div id="swaps" class="grid md:grid-cols-1 gap-3"></div>
       <button id="btn-more-swaps" type="button" class="hidden">Show more good-fit swaps</button>
+      <div class="mt-4 flex justify-end">
+        <button id="btn-to-shopping" type="button" class="tactile hv-emerald w-full sm:w-auto px-5 py-2.5 rounded-lg border border-emerald-400/50 text-emerald-300 font-semibold text-sm">
+          Continue to Shopping split<i class="fa-solid fa-arrow-right ml-2" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
     <section class="lg:col-span-12 glass rounded-2xl p-5" aria-labelledby="recipes-title">
       <div class="flex items-end justify-between gap-4 flex-wrap mb-4">
@@ -460,7 +465,7 @@
       <div>
         <div class="eyebrow">A practical next step · simulated</div>
         <h2 id="store-plan-title" class="mt-2">Split your list across supermarkets</h2>
-        <p class="text-xs text-slate-500 mt-1">Compares demo item prices and eligible delivery fees, using no more than three stores.</p>
+        <p class="text-xs text-slate-500 mt-1">The cheapest way to buy this basket using at most three supermarkets: each product goes to the store where it costs least. Prices, stock and delivery are simulated.</p>
       </div>
     </div>
     <div id="store-plan-results" class="mt-5"></div>
@@ -936,7 +941,7 @@ function renderStorePlan(plan) {
   $('#store-plan-results').innerHTML = `
     <div class="grid sm:grid-cols-3 gap-3 mb-4">
       <div class="rounded-2xl bg-white border border-stone-200 p-4"><div class="text-[11px] text-stone-500">Estimated items</div><div class="text-2xl font-semibold mt-1">${money(plan.item_subtotal_eur)}</div></div>
-      <div class="rounded-2xl bg-white border border-stone-200 p-4"><div class="text-[11px] text-stone-500">Eligible delivery fees</div><div class="text-2xl font-semibold mt-1">${money(plan.delivery_fees_eur)}</div></div>
+      <div class="rounded-2xl bg-white border border-stone-200 p-4"><div class="text-[11px] text-stone-500">Delivery</div><div class="text-2xl font-semibold mt-1">${plan.delivery_fees_eur > 0 ? money(plan.delivery_fees_eur) : 'Pickup'}</div><div class="text-[10px] text-stone-500 mt-1">${plan.delivery_fees_eur > 0 ? 'Fees for stores that reach their delivery minimum' : 'No store in this split reaches its delivery minimum, so there is no delivery fee'}</div></div>
       <div class="rounded-2xl bg-stone-900 text-white p-4"><div class="text-[11px] text-stone-300">Estimated demo total</div><div class="text-2xl font-semibold mt-1">${money(plan.estimated_total_eur)}</div><div class="text-[10px] text-stone-300 mt-1">${plan.store_count} store${plan.store_count === 1 ? '' : 's'} · up to ${plan.max_stores_per_plan}</div></div>
     </div>
     <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">${plan.stores.map(store => `
@@ -1101,6 +1106,7 @@ function renderSwaps() {
     </div>`; }).join('');
 }
 $('#btn-more-swaps').onclick = () => { state.showAllSwaps = !state.showAllSwaps; renderSwaps(); };
+$('#btn-to-shopping').onclick = () => setFlowStep('shopping');
 window.toggleSwap = code => {
   const applying = !state.applied.has(code);
   applying ? state.applied.add(code) : state.applied.delete(code);
