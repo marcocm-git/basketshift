@@ -864,7 +864,9 @@ $('#btn-scan').onclick = async () => {
 };
 
 // ---------- Analysis / Pareto ----------
-$('#btn-analyze').onclick = () => analyze();
+// The button both runs the analysis and moves on to step 2; the automatic analysis after a
+// receipt scan stays on step 1 so the basket can still be edited.
+$('#btn-analyze').onclick = async () => { await analyze(); if (state.analysis) setFlowStep('impact'); };
 async function analyze() {
   if (!state.basket.length) return;
   const impactNode = document.querySelector('[data-flow-node="impact"]');
