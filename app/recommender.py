@@ -81,6 +81,23 @@ NON_FOOD_PRODUCT = re.compile(
 )
 
 
+def _load_model(model_path: Path):
+    """Load the saved model, rebuilding it when this scikit-learn cannot read it.
+
+    A pickled model only loads under the scikit-learn version that wrote it, so a
+    fresh install on another Python version would otherwise crash at startup.
+    """
+    try:
+        return joblib.load(model_path)
+    except Exception as exc:  # noqa: BLE001 - unpickling fails with several error types
+        import subprocess
+        import sys
+        print(f"The saved model does not load under this scikit-learn ({type(exc).__name__}). "
+              "Retraining it for this environment, about 20 seconds...", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "train_and_eval.py")], check=True)
+        return joblib.load(model_path)
+
+
 def _swap_text(df: pd.DataFrame) -> pd.Series:
     # Keep index text bounded for the 400k+ worldwide target catalog. Product
     # taxonomy and names are more discriminative for substitution than long
@@ -110,7 +127,7 @@ class BasketShift:
         self._category_tag_sets = [
             frozenset(str(tags).split()) for tags in self.df["categories_tags"]
         ]
-        self.model = joblib.load(model_path)
+        self.model = _load_model(model_path)
         self.code_to_idx = {c: i for i, c in enumerate(self.df["code"])}
         self._best_swap_cache: dict[str, dict | None] = {}
         self._predict_missing()
