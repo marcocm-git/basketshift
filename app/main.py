@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -50,6 +51,10 @@ RECEIPT_PROFILES = {
 }
 RECEIPT_PROFILE_IDS = tuple(RECEIPT_PROFILES)
 NON_FOOD = r"limpiador|crema facial|champ|gel |desodorante|jabon"
+# A sample-receipt item should showcase a close match: high text similarity and the
+# same flavour (a chocolate product paired with a plain one is not a like-for-like swap).
+CLOSE_MATCH_SIMILARITY = 0.65
+CHOCOLATE = r"choco|cacao|cocoa|kakao"
 
 
 def _strip_accents(s):
@@ -61,8 +66,9 @@ def _strip_accents(s):
 def build_sample_receipt(profile_id: str) -> list[dict]:
     """Pick eight varied REAL OFF Spain products for one simulated receipt profile.
 
-    Selects high-impact (C/D/E) items with useful lower-impact swaps and targets
-    two missing Eco-Scores so the live ML predictor is exercised in the demo.
+    Selects high-impact (C/D/E) items, preferring those whose best swap is a close
+    match (see CLOSE_MATCH_SIMILARITY), then items with no swap, then looser matches.
+    Targets two missing Eco-Scores so the live ML predictor is exercised in the demo.
     """
     if profile_id not in RECEIPT_PROFILES:
         raise ValueError(f"Unknown receipt profile: {profile_id}")
@@ -85,15 +91,20 @@ def build_sample_receipt(profile_id: str) -> list[dict]:
         else:
             known_candidates = m[m["ecoscore_grade"] != "missing"]
             candidates = known_candidates if not known_candidates.empty else m
-        scored: list[tuple[tuple[bool, float, float], str, str]] = []
-        candidates = candidates.head(20)
+        scored: list[tuple[tuple[int, float, float], str, str]] = []
         for code, grade in zip(candidates["code"], candidates["ecoscore_grade"]):
             swap = bs.best_swap(code)
-            key = (swap is not None, swap["co2_saved"] if swap else 0,
-                   swap["similarity"] if swap else 0)
+            if swap is None:
+                rank = 1
+            else:
+                same_flavour = (bool(re.search(CHOCOLATE, _strip_accents(swap["from"]["product_name"]).lower()))
+                                == bool(re.search(CHOCOLATE, _strip_accents(swap["to"]["product_name"]).lower())))
+                rank = 2 if swap["similarity"] >= CLOSE_MATCH_SIMILARITY and same_flavour else 0
+            key = (rank, swap["co2_saved"] if swap else 0, swap["similarity"] if swap else 0)
             scored.append((key, code, grade))
         scored.sort(reverse=True)
-        _, best, best_grade = random.choice(scored[:min(3, len(scored))])
+        top_rank = scored[0][0][0]
+        _, best, best_grade = random.choice([item for item in scored if item[0][0] == top_rank][:3])
         if best_grade == "missing":
             missing_selected += 1
         used.add(best)
