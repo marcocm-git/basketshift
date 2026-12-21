@@ -286,3 +286,12 @@ def test_analyze_basket_empty_is_safe(bs):
     assert res["total_co2e_kg"] == 0
     assert res["pareto_swaps"] == []
     assert res["reduction_pct"] == 0
+
+
+def test_search_ignores_accents_and_case(bs):
+    """A shopper typing 'jamon' must get the same products as 'jamón' or 'JAMÓN'."""
+    plain = [p["code"] for p in bs.search("jamon", limit=2000, source_only=True)]
+    accented = [p["code"] for p in bs.search("jamón", limit=2000, source_only=True)]
+    upper = [p["code"] for p in bs.search("JAMÓN", limit=2000, source_only=True)]
+    assert plain and plain == accented == upper
+    assert any("jamón" in bs.product(code)["product_name"].lower() for code in plain)

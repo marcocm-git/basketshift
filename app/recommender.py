@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 import joblib
@@ -87,6 +88,12 @@ def _swap_text(df: pd.DataFrame) -> pd.Series:
     return ((df["categories_tags"] + " ") * 2 + (df["product_name"] + " ") * 3).str.lower()
 
 
+def _fold(text: str) -> str:
+    """Lowercase and drop accents so 'jamon' matches 'Jamón'."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 class BasketShift:
     def __init__(self, data_path: Path = DATA_PATH, model_path: Path = MODEL_PATH):
         local_df = pd.read_csv(data_path, dtype={"code": str}, keep_default_na=False)
@@ -109,6 +116,7 @@ class BasketShift:
         self._predict_missing()
         self._build_taxonomy_lookup()
         self._build_swap_index()
+        self._search_text = (self.df["product_name"] + " " + self.df["brands"]).map(_fold)
 
     # ---------- Model 1: missing Eco-Score prediction ----------
     def _predict_missing(self) -> None:
@@ -247,11 +255,10 @@ class BasketShift:
         return bool(shared_specific_tags)
 
     def search(self, q: str, limit: int = 15, source_only: bool = False) -> list[dict]:
-        q = q.strip().lower()
+        q = _fold(q.strip())
         if not q:
             return []
-        frame = self.df.iloc[:self.local_catalog_count] if source_only else self.df
-        hay = (frame["product_name"] + " " + frame["brands"]).str.lower()
+        hay = self._search_text.iloc[:self.local_catalog_count] if source_only else self._search_text
         idxs = np.where(hay.str.contains(q, regex=False))[0][:limit]
         return [self._row_dict(i) for i in idxs]
 
