@@ -131,3 +131,19 @@ For report/video work, tell the story in this order: (1) real problem and honest
 ## Git/push safety
 
 Branch is `main`, remote is `origin` (`marcocm-git/basketshift`). Review `git status` before commit: the working tree already contained local data/model/report updates from the global-data work. Never stage the 164 MB generated world extract or the 641 MB swap index. Remove the generated index from version control and ignore it before pushing; the app can rebuild it from the fetched world extract. Push source/docs/tests and reasonably sized intended artifacts only. Keep the current user-approved UI direction; do not revert the warm-paper redesign.
+
+## v1.1 changes (21 December 2026)
+
+The sections above describe the 20 December build. This section records what changed afterwards and the current verified numbers.
+
+| Decision or change | Reason | Effect |
+| --- | --- | --- |
+| Added repeated 5-fold cross-validation and a logistic-regression comparison (`scripts/train_and_eval.py`, Model tab) | The headline score rested on one 208-product split, which moves by half a point with the scikit-learn version alone | RandomForest 0.573 ± 0.028 accuracy / 0.568 macro-F1 vs. baseline 0.426 / 0.405 over 15 splits; it won all 15. Logistic regression: 0.526. Holdout: 0.591 / 0.588 |
+| Pinned scikit-learn to 1.9.1 on Python 3.11+ and re-saved the model with it; the app retrains the model itself if it still cannot be loaded | A cold-start run on a clean clone (Python 3.11) crashed at startup: the model had been saved with 1.10.0, and the README's manual fix used a `python` command macOS does not have | A fresh clone starts from the launcher with no manual steps; confirmed on Python 3.11.1 and 3.15.3. An environment created before the pin should delete `.venv` once |
+| Search ignores accents | `jamon` returned 11 products, `jamón` 72 | Both return the same 82 products |
+| "Run Pareto Optimizer" moves on to step 2, the plane animation plays on that press, the button sits in the basket header and a "Continue" button sits under the basket list | The button ran the analysis but left the user on step 1, and the animation played during the receipt scan | The three-step flow can be followed with visible buttons |
+| Each swap shows the product-type tags the two products share | Makes the taxonomy gate visible to the user | `why.shared_tags` in the API and a line on each swap card |
+
+Current verification (macOS, worldwide catalog loaded, 408,438 unique additions from a 21 December import of 4,977,482 rows): `pytest tests/ -q` gives 21 passed (20 passed, 1 skipped without the optional catalog); `smoke_test.py` gives PASS with 409,908 recommender products.
+
+Still true: supermarket data, receipt OCR and the CO2e figures are simulated or proxy values, as described above.
