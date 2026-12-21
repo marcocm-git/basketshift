@@ -20,8 +20,77 @@
   },
   "ai_model": {
     "name": "TF-IDF + StandardScaler + RandomForest(200)",
-    "accuracy": 0.5962,
-    "macro_f1": 0.5921
+    "accuracy": 0.5913,
+    "macro_f1": 0.5879
+  },
+  "cross_validation": {
+    "n_splits": 5,
+    "n_repeats": 3,
+    "n_folds": 15,
+    "models": {
+      "baseline": {
+        "name": "Per-category majority grade",
+        "accuracy_mean": 0.4263,
+        "accuracy_std": 0.0276,
+        "macro_f1_mean": 0.4051,
+        "macro_f1_std": 0.0327
+      },
+      "random_forest": {
+        "name": "TF-IDF + StandardScaler + RandomForest(200)",
+        "accuracy_mean": 0.5734,
+        "accuracy_std": 0.0281,
+        "macro_f1_mean": 0.5676,
+        "macro_f1_std": 0.0292
+      },
+      "logistic_regression": {
+        "name": "TF-IDF + StandardScaler + LogisticRegression",
+        "accuracy_mean": 0.5258,
+        "accuracy_std": 0.0271,
+        "macro_f1_mean": 0.5222,
+        "macro_f1_std": 0.0281
+      }
+    },
+    "rf_vs_baseline": {
+      "accuracy_lift_mean": 0.147,
+      "accuracy_lift_min": 0.0769,
+      "folds_rf_wins": 15
+    }
+  },
+  "per_grade": {
+    "a": {
+      "precision": 0.643,
+      "recall": 0.6,
+      "f1": 0.621,
+      "support": 30
+    },
+    "b": {
+      "precision": 0.576,
+      "recall": 0.514,
+      "f1": 0.543,
+      "support": 37
+    },
+    "c": {
+      "precision": 0.512,
+      "recall": 0.5,
+      "f1": 0.506,
+      "support": 44
+    },
+    "d": {
+      "precision": 0.52,
+      "recall": 0.531,
+      "f1": 0.525,
+      "support": 49
+    },
+    "e": {
+      "precision": 0.704,
+      "recall": 0.792,
+      "f1": 0.745,
+      "support": 48
+    }
+  },
+  "environment": {
+    "python": "3.11.1",
+    "scikit_learn": "1.9.1"
   },
   "successes": [
     {

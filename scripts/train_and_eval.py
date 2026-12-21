@@ -1,10 +1,14 @@
 """Train per-category majority baseline + TF-IDF/RandomForest Eco-Score model.
 
+Reports one stratified 80/20 holdout plus repeated 5-fold cross-validation, so the
+headline number is not the luck of a single 208-product split.
+
 Usage:  python scripts/train_and_eval.py
 Output: models/ecoscore_model.joblib, reports/benchmark_results.json, reports/confusion_matrix.png
 """
 from __future__ import annotations
 
+import copy
 import os
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl")
@@ -21,11 +25,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import seaborn as sns  # noqa: E402
+import sklearn  # noqa: E402
 from sklearn.compose import ColumnTransformer  # noqa: E402
 from sklearn.ensemble import RandomForestClassifier  # noqa: E402
 from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score  # noqa: E402
-from sklearn.model_selection import train_test_split  # noqa: E402
+from sklearn.linear_model import LogisticRegression  # noqa: E402
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,  # noqa: E402
+                             precision_recall_fscore_support)
+from sklearn.model_selection import RepeatedStratifiedKFold, train_test_split  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 
@@ -53,15 +60,59 @@ class CategoryMajorityBaseline:
         return np.array([self.map_.get(c, self.overall_) for c in X["main_category"]])
 
 
-def build_pipeline() -> Pipeline:
+def build_pipeline(clf=None) -> Pipeline:
     pre = ColumnTransformer([
         ("text", TfidfVectorizer(max_features=500, ngram_range=(1, 2)), "text"),
         ("pack", TfidfVectorizer(max_features=100), "packaging_tags"),
         ("num", StandardScaler(), NUMERIC),
     ])
-    clf = RandomForestClassifier(n_estimators=200, random_state=42,
-                                 class_weight="balanced", n_jobs=-1)
+    if clf is None:
+        clf = RandomForestClassifier(n_estimators=200, random_state=42,
+                                     class_weight="balanced", n_jobs=-1)
     return Pipeline([("pre", pre), ("clf", clf)])
+
+
+def cross_validate(X: pd.DataFrame, y: pd.Series, n_splits: int = 5, n_repeats: int = 3) -> dict:
+    """Score baseline, RandomForest and a linear alternative on identical folds.
+
+    Every model is refit from scratch inside each fold, so TF-IDF vocabularies and
+    scaling never see the fold's test products.
+    """
+    candidates = {
+        "baseline": ("Per-category majority grade", CategoryMajorityBaseline()),
+        "random_forest": ("TF-IDF + StandardScaler + RandomForest(200)", build_pipeline()),
+        "logistic_regression": ("TF-IDF + StandardScaler + LogisticRegression", build_pipeline(
+            LogisticRegression(max_iter=2000, class_weight="balanced"))),
+    }
+    scores = {key: [] for key in candidates}
+    folds = RepeatedStratifiedKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=42)
+    for train, test in folds.split(X, y):
+        for key, (_name, estimator) in candidates.items():
+            pred = copy.deepcopy(estimator).fit(X.iloc[train], y.iloc[train]).predict(X.iloc[test])
+            scores[key].append((accuracy_score(y.iloc[test], pred),
+                                f1_score(y.iloc[test], pred, average="macro", labels=GRADES, zero_division=0)))
+    arrays = {key: np.array(values) for key, values in scores.items()}
+    lift = arrays["random_forest"][:, 0] - arrays["baseline"][:, 0]
+    return {
+        "n_splits": n_splits, "n_repeats": n_repeats, "n_folds": int(len(lift)),
+        "models": {key: {"name": candidates[key][0],
+                         "accuracy_mean": round(float(a[:, 0].mean()), 4),
+                         "accuracy_std": round(float(a[:, 0].std()), 4),
+                         "macro_f1_mean": round(float(a[:, 1].mean()), 4),
+                         "macro_f1_std": round(float(a[:, 1].std()), 4)}
+                   for key, a in arrays.items()},
+        "rf_vs_baseline": {"accuracy_lift_mean": round(float(lift.mean()), 4),
+                           "accuracy_lift_min": round(float(lift.min()), 4),
+                           "folds_rf_wins": int((lift > 0).sum())},
+    }
+
+
+def per_grade(y_true, y_pred) -> dict:
+    precision, recall, f1, support = precision_recall_fscore_support(
+        y_true, y_pred, labels=GRADES, zero_division=0)
+    return {g: {"precision": round(float(p), 3), "recall": round(float(r), 3),
+                "f1": round(float(f), 3), "support": int(n)}
+            for g, p, r, f, n in zip(GRADES, precision, recall, f1, support)}
 
 
 def examples(X_test, y_test, y_pred, correct: bool, n: int = 2) -> list[dict]:
@@ -115,6 +166,7 @@ def main() -> None:
                      "accuracy": round(accuracy_score(y_te, ym), 4),
                      "macro_f1": round(f1_score(y_te, ym, average="macro", labels=GRADES, zero_division=0), 4)},
     }
+    cv = cross_validate(X, y)
     results = {
         "dataset": {"total_products": int(len(df)),
                     "labelled_products": int(len(labelled)),
@@ -122,6 +174,9 @@ def main() -> None:
                     "train_size": int(len(X_tr)), "test_size": int(len(X_te)),
                     "grade_distribution": y.value_counts().sort_index().to_dict()},
         **metrics,
+        "cross_validation": cv,
+        "per_grade": per_grade(y_te, ym),
+        "environment": {"python": sys.version.split()[0], "scikit_learn": sklearn.__version__},
         "successes": examples(X_te, y_te, ym, True),
         "failures": examples(X_te, y_te, ym, False),
     }
@@ -137,6 +192,9 @@ def main() -> None:
 
     print(f"Baseline  acc={metrics['baseline']['accuracy']:.3f}  macroF1={metrics['baseline']['macro_f1']:.3f}")
     print(f"AI model  acc={metrics['ai_model']['accuracy']:.3f}  macroF1={metrics['ai_model']['macro_f1']:.3f}")
+    for key, m in cv["models"].items():
+        print(f"CV {cv['n_splits']}x{cv['n_repeats']} {key:<20} acc={m['accuracy_mean']:.3f}±{m['accuracy_std']:.3f}  "
+              f"macroF1={m['macro_f1_mean']:.3f}±{m['macro_f1_std']:.3f}")
     print(f"Saved model -> {MODEL_PATH.relative_to(ROOT)}; reports -> reports/")
 
 

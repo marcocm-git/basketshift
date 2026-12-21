@@ -477,6 +477,7 @@
       <div id="bench-cards" class="grid sm:grid-cols-2 gap-4"></div>
       <canvas id="bench-chart" class="mt-6" height="170" role="img" aria-label="Baseline versus RandomForest accuracy and macro F1"></canvas>
       <div id="bench-dataset" class="mt-4 text-xs text-slate-400"></div>
+      <div id="bench-cv" class="mt-5"></div>
     </div>
     <div class="lg:col-span-5 glass rounded-2xl p-5">
       <h2 class="font-bold mb-3"><i class="fa-solid fa-table-cells text-emerald-400 mr-2" aria-hidden="true"></i>Confusion Matrix</h2>
@@ -1179,6 +1180,13 @@ async function loadBenchmark() {
   $('#bench-cards').innerHTML = card(b.baseline, false) + card(b.ai_model, true);
   const d = b.dataset;
   $('#bench-dataset').innerHTML = `Dataset: <b>${d.total_products}</b> OFF Spain products · <b>${d.missing_ecoscore_pct}%</b> missing Eco-Score · train ${d.train_size} / test ${d.test_size}.`;
+  if (b.cross_validation) {
+    const cv = b.cross_validation, pm = (mean, sd, pct) => pct ? `${(mean*100).toFixed(1)}% ± ${(sd*100).toFixed(1)}` : `${mean.toFixed(3)} ± ${sd.toFixed(3)}`;
+    const row = ([key, m]) => `<tr class="${key === 'random_forest' ? 'font-semibold text-emerald-300' : ''}"><td class="py-1 pr-3">${esc(m.name)}</td><td class="py-1 pr-3 whitespace-nowrap">${pm(m.accuracy_mean, m.accuracy_std, true)}</td><td class="py-1 whitespace-nowrap">${pm(m.macro_f1_mean, m.macro_f1_std, false)}</td></tr>`;
+    $('#bench-cv').innerHTML = `<h3 class="font-semibold text-sm mb-1">Cross-validation — ${cv.n_splits}-fold × ${cv.n_repeats} repeats</h3>
+      <p class="text-xs text-slate-400 mb-2">Mean ± standard deviation over ${cv.n_folds} train/test splits of the labelled products, so the result does not depend on one lucky split. RandomForest beat the baseline in <b>${cv.rf_vs_baseline.folds_rf_wins}/${cv.n_folds}</b> splits (mean lift ${(cv.rf_vs_baseline.accuracy_lift_mean*100).toFixed(1)} points).</p>
+      <table class="w-full text-xs text-left"><thead><tr class="text-slate-400"><th class="py-1 pr-3 font-medium">Model</th><th class="py-1 pr-3 font-medium">Accuracy</th><th class="py-1 font-medium">Macro F1</th></tr></thead><tbody>${Object.entries(cv.models).map(row).join('')}</tbody></table>`;
+  }
   new Chart($('#bench-chart'), { type: 'bar', data: { labels: ['Accuracy', 'Macro F1'], datasets: [
       { label: 'Baseline', data: [b.baseline.accuracy, b.baseline.macro_f1], backgroundColor: '#64748b', borderRadius: 6 },
       { label: 'RandomForest', data: [b.ai_model.accuracy, b.ai_model.macro_f1], backgroundColor: '#34d399', borderRadius: 6 }] },
