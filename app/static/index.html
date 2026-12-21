@@ -273,7 +273,7 @@
   #swaps > div { background:#fff !important; border-color:#e2dcd6 !important; border-radius:24px !important; }
   #swaps > div:has(.applied) { background:#edf3eb !important; border-color:#b7cbb4 !important; }
   #swaps button, #btn-apply-all { border-radius:999px !important; min-height:44px; padding:0 18px !important; }
-  #btn-scan, #btn-analyze { border-radius:20px !important; min-height:50px; }
+  #btn-scan, #btn-analyze, #btn-analyze-bottom { border-radius:20px !important; min-height:50px; }
   .sr-item:hover, .sr-item.active { background:#f1eee9 !important; }
   #dashboard { scroll-margin-top:108px; }
   #shopping-split { scroll-margin-top:108px; }
@@ -405,6 +405,11 @@
     <p class="text-[10px] text-slate-500 mb-3">Supermarket availability and prices are simulated for this Spain demo—not live offers.</p>
     <div id="basket" class="divide-y divide-slate-800">
       <div class="text-slate-500 text-sm py-10 text-center">Scan a receipt or search to add products.</div>
+    </div>
+    <div class="mt-4 flex justify-end">
+      <button id="btn-analyze-bottom" class="tactile hv-emerald w-full sm:w-auto px-5 py-2.5 rounded-lg border border-emerald-400/50 text-emerald-300 font-semibold text-sm disabled:opacity-40" disabled>
+        Continue to Impact &amp; swaps<i class="fa-solid fa-arrow-right ml-2" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 
@@ -686,6 +691,7 @@ function basketSkeleton(n = 4) {
 function renderBasket() {
   $('#basket-count').textContent = state.basket.length ? `(${state.basket.length} items)` : '';
   $('#btn-analyze').disabled = !state.basket.length;
+  $('#btn-analyze-bottom').disabled = !state.basket.length;
   if (!state.basket.length) { $('#basket').innerHTML = emptyBasket(); return; }
   const visibleBasket = state.basket.map(p => {
     const swap = allSwaps().find(s => s.from.code === p.code && state.applied.has(p.code));
@@ -867,6 +873,7 @@ $('#btn-scan').onclick = async () => {
 // The button runs the analysis, plays the plane and moves on to step 2. The automatic analysis
 // after a receipt scan is silent and stays on step 1 so the basket can still be edited.
 $('#btn-analyze').onclick = async () => { await analyze(); if (state.analysis) setFlowStep('impact'); };
+$('#btn-analyze-bottom').onclick = () => $('#btn-analyze').click();
 async function analyze({ animate = true } = {}) {
   if (!state.basket.length) return;
   const impactNode = document.querySelector('[data-flow-node="impact"]');
